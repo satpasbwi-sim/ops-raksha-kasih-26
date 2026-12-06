@@ -282,6 +282,7 @@ function renderFieldPosMainTab(role, state, metrics) {
           <strong>📣 PERINTAH POSKO: LEPAS SEKARANG!</strong><br/>
           Berangkatkan <strong>${siagaList.reduce((s, e) => s + Number(e.units), 0)} unit</strong> menuju <strong>${escapeHtml(nextDest)}</strong>.
         </div>
+        ${ui.fieldMode !== 'OUT' ? `<button class="btn btn-sm btn-gold" data-action="set-field-mode" data-val="OUT">Menu Keluar →</button>` : ''}
       </div>
     ` : ''}
 
@@ -354,10 +355,10 @@ function renderFieldPosMainTab(role, state, metrics) {
         <div class="text-sm text-muted mb-8" style="text-align:center">Terakhir terdengar: <em>"${escapeHtml(ui.lastVoiceHeard)}"</em></div>
       ` : ''}
 
-      <!-- 3 Mode Cepat: Masuk | Keluar Acak | Isi Fisik (%) -->
+      <!-- 3 Mode Cepat: Masuk | Keluar / Geser | Isi Fisik (%) -->
       <div class="mode-tabs">
         <button type="button" class="mode-tab ${ui.fieldMode === 'IN' ? 'active-in' : ''}" data-action="set-field-mode" data-val="IN">➕ Masuk</button>
-        <button type="button" class="mode-tab ${ui.fieldMode === 'OUT' ? 'active-out' : ''}" data-action="set-field-mode" data-val="OUT">➖ Keluar Acak</button>
+        <button type="button" class="mode-tab ${ui.fieldMode === 'OUT' ? 'active-out' : ''}" data-action="set-field-mode" data-val="OUT">➖ Keluar / Geser</button>
         <button type="button" class="mode-tab ${ui.fieldMode === 'PHYS' ? 'active-phys' : ''}" data-action="set-field-mode" data-val="PHYS">⏱️ Isi Fisik (%)</button>
       </div>
 
@@ -458,10 +459,10 @@ function renderFieldPosMainTab(role, state, metrics) {
       ` : ''}
     </section>
 
-    <!-- KARTU 3: ANTREAN SIAP DILEPAS (1 KETUKAN!) -->
+    <!-- KARTU 3: CATATAN MASUK (MODE MASUK) / ANTREAN SIAP DILEPAS & GESER (MODE KELUAR) -->
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">➡ Antrean Siap Dilepas (${activeList.length})</h2>
+        <h2 class="card-title">${ui.fieldMode === 'OUT' ? `➡ Antrean Siap Dilepas / Geser (${activeList.length})` : `📋 Catatan Parkir di Pos Ini (${activeList.length})`}</h2>
         <button class="btn btn-sm btn-green" data-action="open-pos-wa">📲 Lapor WA</button>
       </div>
 
@@ -485,23 +486,28 @@ function renderFieldPosMainTab(role, state, metrics) {
                     ${overAging ? `<span class="pill pill-red">⚠️ >3 JAM</span>` : ''}
                     ${isTahan ? `<span class="pill pill-red">🛑 DITAHAN</span>` : ''}
                   </div>
-                  <span class="text-sm font-mono"><strong>${formatDuration(waitMin)}</strong></span>
+                  <div class="flex-gap">
+                    <span class="text-sm font-mono"><strong>${formatDuration(waitMin)}</strong></span>
+                    ${ui.fieldMode !== 'OUT' ? `<button class="btn btn-outline btn-sm" data-action="delete-entry" data-id="${e.id}" title="Hapus jika salah input">🗑</button>` : ''}
+                  </div>
                 </div>
                 <div class="text-sm text-muted">
                   ${escapeHtml(e.category)} • <strong>${escapeHtml(extractZoneId(e, bzCode))}</strong> • Masuk ${formatTimeWIB(e.enteredAt)}
                 </div>
-                <div class="queue-actions">
-                  ${!isTahan ? `
-                    <button class="btn btn-green" style="flex:1" data-action="relay-entry" data-id="${e.id}">
-                      ${bz.nextBz === 'ASDP' ? '🚢 MASUK PELABUHAN ASDP' : `➡ GESER KE ${escapeHtml(nextDest)}`}
-                    </button>
-                  ` : `
-                    <button class="btn btn-amber" style="flex:1" data-action="release-held" data-id="${e.id}">
-                      ✅ Bebaskan Masuk Antrean
-                    </button>
-                  `}
-                  <button class="btn btn-outline btn-sm" data-action="delete-entry" data-id="${e.id}" title="Hapus jika salah input">🗑</button>
-                </div>
+                ${ui.fieldMode === 'OUT' ? `
+                  <div class="queue-actions">
+                    ${!isTahan ? `
+                      <button class="btn btn-green" style="flex:1" data-action="relay-entry" data-id="${e.id}">
+                        ${bz.nextBz === 'ASDP' ? '🚢 MASUK PELABUHAN ASDP' : `➡ GESER KE ${escapeHtml(nextDest)}`}
+                      </button>
+                    ` : `
+                      <button class="btn btn-amber" style="flex:1" data-action="release-held" data-id="${e.id}">
+                        ✅ Bebaskan Masuk Antrean
+                      </button>
+                    `}
+                    <button class="btn btn-outline btn-sm" data-action="delete-entry" data-id="${e.id}" title="Hapus jika salah input">🗑</button>
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('')}
