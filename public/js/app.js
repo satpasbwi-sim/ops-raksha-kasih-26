@@ -311,21 +311,6 @@ function renderFieldPosMainTab(role, state, metrics) {
         </div>
       </div>
 
-      ${bz.zones && bz.zones.length > 1 ? `
-        <div class="zone-strip">
-          ${computeZoneBreakdown(state.entries, bzCode).map((z) => `
-            <button type="button" class="zone-tile ${ui.selectedZone === z.id ? 'selected' : ''}" data-action="pick-zone" data-val="${z.id}">
-              <div class="zone-tile-head">${escapeHtml(z.label)}</div>
-              <div class="zone-tile-num">${z.units}</div>
-              <div class="zone-tile-sub">${escapeHtml(z.sub)}</div>
-            </button>
-          `).join('')}
-        </div>
-        <div class="text-sm text-muted mt-8" style="text-align:center">
-          📌 ${escapeHtml(bz.releaseOrderNote)}
-        </div>
-      ` : ''}
-
       ${bz.crossingRisk ? `
         <div class="banner banner-warn mt-12" style="margin-bottom:0">
           <div class="banner-text">⚠️ <strong>Posisi Kanan Jalan:</strong> Keluar/masuk konvoi 10–15 truk, hentikan arus 2 arah.</div>
@@ -492,7 +477,7 @@ function renderFieldPosMainTab(role, state, metrics) {
                   </div>
                 </div>
                 <div class="text-sm text-muted">
-                  ${escapeHtml(e.category)} • <strong>${escapeHtml(extractZoneId(e, bzCode))}</strong> • Masuk ${formatTimeWIB(e.enteredAt)}
+                  ${escapeHtml(e.category)} • Masuk ${formatTimeWIB(e.enteredAt)}
                 </div>
                 ${ui.fieldMode === 'OUT' ? `
                   <div class="queue-actions">
@@ -843,7 +828,6 @@ function renderPoskoMainTab(state, metrics) {
           const bz = BUFFER_ZONES[code];
           const st = metrics.bzStats[code];
           const fs = friendlyStatus(st, ops.params.agingCapMin);
-          const zBreak = computeZoneBreakdown(state.entries, code);
           return `
             <div class="bz-card status-${fs.tone}">
               <div class="flex-between">
@@ -855,9 +839,6 @@ function renderPoskoMainTab(state, metrics) {
                 <span>Antre: <strong>${st.antreUnits}</strong> • Siap Jalan: <strong>${st.siagaUnits}</strong></span>
                 <span><strong>${st.totalActive}/${st.cap}</strong></span>
               </div>
-              ${zBreak.length > 1 ? `
-                <div class="text-sm text-muted">${zBreak.map((z) => `${z.label}: <strong>${z.units}</strong>`).join(' • ')}</div>
-              ` : ''}
               <div class="text-sm text-muted">Paling lama menunggu: <strong>${formatDuration(st.maxWaitMin)}</strong></div>
               <button class="btn btn-sm btn-gold btn-block mt-8" data-action="quick-precall-bz" data-bz="${code}">📣 Panggil Pos ${escapeHtml(bz.shortName)}</button>
             </div>
@@ -1152,16 +1133,9 @@ async function quickAddVehicles(role, units, plateInfo = '', extraChecks = {}) {
     kind === 'EV' ? 'Mobil Listrik EV (<50%)' :
     kind === 'PENUMPANG' ? 'Mobil Pribadi / Penumpang' : 'Truk Reguler';
 
-  const baseGol = (kind === 'PENUMPANG' || kind === 'EV' || (kind === 'CAMPUR' && bzCode === 'GWD'))
+  const golongan = (kind === 'PENUMPANG' || kind === 'EV' || (kind === 'CAMPUR' && bzCode === 'GWD'))
     ? 'Gol. IVa'
-    : (bzCode === 'PSR' && ui.selectedZone === 'ZONA 1') || (bzCode === 'HRM' && ui.selectedZone === 'ZONA 2')
-      ? 'Gol. VII'
-      : (bzCode === 'PSR' || bzCode === 'HRM')
-        ? 'Gol. VI'
-        : 'Gol. VII';
-
-  const zonePrefix = (BUFFER_ZONES[bzCode]?.zones?.length > 1 && ui.selectedZone) ? `${ui.selectedZone} • ` : '';
-  const golongan = `${zonePrefix}${baseGol}`.slice(0, 24);
+    : 'Gol. VII';
 
   const res = await store.addQueueEntry({
     bz: bzCode,
@@ -1413,20 +1387,9 @@ document.addEventListener('click', async (ev) => {
       const bzCode = btn.dataset.bz;
       const bz = BUFFER_ZONES[bzCode];
       if (!bz) return;
-      const zBreak = computeZoneBreakdown(store.state.entries, bzCode);
       const st = computeMetrics(store.state).bzStats[bzCode];
       openModal(`${bz.cardPrefix} — ${bz.name}`, `
         <p class="text-sm text-muted mb-8">${escapeHtml(bz.purpose)} • Jarak ${bz.distance} (${bz.travelMin} mnt)</p>
-        <div class="banner banner-info mb-8"><div class="banner-text"><strong>Urutan Operasi Video Simulasi:</strong> ${escapeHtml(bz.releaseOrderNote)}</div></div>
-        <div class="zone-strip mb-8">
-          ${zBreak.map((z) => `
-            <div class="zone-tile">
-              <div class="zone-tile-head">${escapeHtml(z.label)}</div>
-              <div class="zone-tile-num">${z.units}</div>
-              <div class="zone-tile-sub">${escapeHtml(z.sub)}</div>
-            </div>
-          `).join('')}
-        </div>
         <div class="text-sm text-muted">Total aktif: <strong>${st.totalActive}/${st.cap} unit</strong> (${st.occupancyPct}%) • Paling lama antre: <strong>${formatDuration(st.maxWaitMin)}</strong></div>
       `);
       return;
