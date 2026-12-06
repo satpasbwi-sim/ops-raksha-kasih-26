@@ -125,7 +125,7 @@ function renderTopbar(role, status) {
   return `
     <header class="topbar">
       <div class="topbar-brand">
-        <img src="/icons/icon.svg" alt="RK26" />
+        <img src="./icons/icon.svg" alt="RK26" />
         <div style="min-width:0">
           <div class="topbar-title">${role ? escapeHtml(role.name) : "Pantau Raksha Kasih '26"}</div>
           <div class="topbar-sub">
@@ -1652,7 +1652,7 @@ async function bootstrap() {
 
   // Register PWA Service Worker
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
       console.warn('Service Worker registration failed:', err);
     });
   }

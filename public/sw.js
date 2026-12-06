@@ -1,17 +1,17 @@
-/* Service Worker — PWA Pantau Raksha Kasih '26 (Offline-First) */
-const CACHE_NAME = 'raksha-kasih-26-v1.0.0';
+/* Service Worker — PWA Pantau Raksha Kasih '26 (Offline-First, Subpath-Safe) */
+const CACHE_NAME = 'raksha-kasih-26-v1.0.1';
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/css/styles.css',
-  '/js/config.js',
-  '/js/utils.js',
-  '/js/store.js',
-  '/js/app.js',
-  '/icons/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png'
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/styles.css',
+  './js/config.js',
+  './js/utils.js',
+  './js/store.js',
+  './js/app.js',
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -55,10 +55,10 @@ self.addEventListener('fetch', (event) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
