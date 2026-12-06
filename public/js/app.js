@@ -346,7 +346,6 @@ function renderFieldPosMainTab(role, state, metrics) {
         <div class="chip-row ${isHrm ? 'cols-2' : 'cols-3'} mb-8">
           <button type="button" class="chip-btn ${ui.selectedKind === 'CAMPUR' ? 'active-amber' : ''}" data-action="pick-kind" data-val="CAMPUR">
             <span>🔀 Campur / Semua</span>
-            <span style="font-size:11px;font-weight:600;opacity:0.85">Acak / Masuk Cepat</span>
           </button>
           ${isGwd ? `
             <button type="button" class="chip-btn ${ui.selectedKind === 'PENUMPANG' ? 'active' : ''}" data-action="pick-kind" data-val="PENUMPANG">
