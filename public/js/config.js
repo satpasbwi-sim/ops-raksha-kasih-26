@@ -6,26 +6,23 @@
 export const APP_VERSION = '1.0.0-raksha26';
 
 /**
- * Tempel konfigurasi proyek Firebase Anda di sini (atau atur langsung dari menu
- * Admin -> Koneksi Firebase di dalam aplikasi PWA tanpa edit kode).
+ * Konfigurasi proyek Firebase Cloud Firestore (ops-raksha-kasih-26, Region Jakarta asia-southeast2)
+ * tertanam permanen agar seluruh HP 5 Posko & Posko Terpadu otomatis sinkron real-time.
  */
-export const DEFAULT_FIREBASE_CONFIG = null;
+export const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAagefOLCwakN_k3G3A3TZyPiNj0lQFOGQ',
+  authDomain: 'ops-raksha-kasih-26.firebaseapp.com',
+  projectId: 'ops-raksha-kasih-26',
+  storageBucket: 'ops-raksha-kasih-26.firebasestorage.app',
+  messagingSenderId: '375235777778',
+  appId: '1:375235777778:web:4884c49ef73ab515bdec6b'
+};
 
 /**
  * URL Web App Google Apps Script untuk Rekapitulasi Otomatis ke Spreadsheet
  * "Rekapitulasi Otomatis PWA - Ops Raksha Kasih 2026 (5 Buffer Zone)" di Drive Ops Raksha Kasih'26.
  */
 export const DEFAULT_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxZ3Z8xcReEAH9r107AP4kH_W4OZOWOwoTUXvEiVzsQCk3G9gV3AkaD_kcFnFjX9PCu/exec';
-/* Contoh format jika ingin langsung hardcode sebelum deploy:
-export const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: "...",
-  authDomain: "proyek-anda.firebaseapp.com",
-  projectId: "proyek-anda",
-  storageBucket: "proyek-anda.firebasestorage.app",
-  messagingSenderId: "...",
-  appId: "..."
-};
-*/
 
 export const ROLES = [
   {
