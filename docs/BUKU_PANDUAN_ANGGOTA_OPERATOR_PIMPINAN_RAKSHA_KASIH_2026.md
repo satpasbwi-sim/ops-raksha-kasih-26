@@ -62,38 +62,40 @@ Keselamatan dan pengaturan lalu lintas di badan jalan serta komunikasi **radio H
 ### Panduan Khusus Tiap Kantung Parkir
 
 #### 1. Pos H — Lahan Pak Hermanto (`H` • Kapasitas 375 Truk • Jarak 7,1 km)
-- **Peran Utama:** **Pintu Pemilahan Truk Besar Gol. VII, VIII, IX** dari arah utara (Situbondo).
-- **Pilihan Tombol Masuk:**
-  - **`🟢 Prioritas (Sembako/BBM)`:** Khusus truk muatan pengecualian (15 bahan pokok, BBM/BBG, hantaran uang, ternak, pupuk, pakan ternak, bantuan bencana) yang membawa **Surat Muatan / aplikasi SUMBA** & bebas ODOL.
-  - **`🔵 Truk Reguler`:** Truk barang umum yang diperbolehkan sesuai ketentuan.
-  - **`🛑 Tahan SKB (Dilarang Melintas)`:** Truk sumbu 3+ non-prioritas (bahan bangunan/galian/tambang) atau truk **kamuflase muatan** (misal karung beras di belakang, semen di tengah).
+- **Peran Utama & Zona Resmi (Video Simulasi):** **Pintu Filter SKB** dari arah utara (Situbondo):
+  - **Kendaraan Prioritas SKB:** langsung diloloskan menuju Pelabuhan ASDP Ketapang (Kartu Hijau).
+  - **`ZONA 1`:** Truk Sumbu 2 (**Golongan VI**).
+  - **`ZONA 2`:** Truk Tronton (**Golongan VII**).
+  - **Urutan Pelepasan ke Sritanjung:** wajib berurutan **`ZONA 1 → ZONA 2`**.
+- **Pilihan Tombol Masuk:** **`🔀 Campur / Semua`**, **`🟢 Prioritas (Sembako/BBM)`**, **`🔵 Truk Reguler`**, dan **`🛑 Tahan SKB`** (truk sumbu 3+ non-prioritas / kamuflase).
 - **Wajib Diingat di Pos H:**
-  - Lakukan **cek cepat 30 detik** & *spot-check* fisik bak/terpal secara sopan.
-  - Lokasi berada di **KANAN JALAN** dari arah Surabaya → keluarkan truk per rombongan **10–15 unit** dengan 2 petugas menghentikan arus lalu lintas 2 arah (rompi reflektif, tongkat lampu, rotator).
+  - Ketuk kotak **`ZONA 1`** atau **`ZONA 2`** di layar atas untuk memilih zona parkir tujuan sebelum mengetuk jumlah unit.
+  - Lokasi berada di **KANAN JALAN** → keluarkan truk per rombongan **10–15 unit** dengan 2 petugas menghentikan arus 2 arah.
   - Saat menggeser antrean, ketuk **`➡ GESER KE POS SRITANJUNG`**.
-  - Jika sopir mengeluh menunggu lama, tunjukkan layar HP: sistem otomatis memprioritaskan antrean yang mendekati **3 jam (180 menit)**.
 
 #### 2. Pos S — Terminal Sritanjung (`S` • Kapasitas 60–200 Truk • Jarak 4,0 km)
-- **Peran Utama:** Penyangga urutan ke-3 truk prioritas sekaligus **batas larangan pembelian tiket online (Geofencing 2,65 km)**.
+- **Peran Utama & Alur Resmi (Video Simulasi):** **Jalur Antrean Linear** (Pintu Masuk kanan → area parkir → Pintu Keluar kiri menuju Pusri) sekaligus **batas larangan tiket online (Geofencing 2,65 km)**.
 - **Wajib Diingat di Pos S:**
-  - Kendaraan yang belum memiliki tiket Ferizy sebelum melintasi Terminal Sritanjung wajib diarahkan keluar/ke kantong parkir.
-  - Lokasi berada di **KANAN JALAN** → amankan manuver potong jalur (*crossing*) secara berkelompok **10–15 truk**.
-  - Koordinasi dengan Simpang 3 Farly: **larang kendaraan tinggi >4 meter masuk Jalur Lingkar Farly** (ada perlintasan rel kereta api).
+  - Kendaraan belum bertiket Ferizy sebelum Terminal Sritanjung diarahkan keluar/ke kantong parkir.
+  - Lokasi di **KANAN JALAN** → amankan manuver *crossing* per rombongan **10–15 truk** & **larang kendaraan tinggi >4 m masuk Jalur Lingkar Farly**.
   - Saat menggeser antrean, ketuk **`➡ GESER KE POS PUSRI`**.
 
 #### 3. Pos P — PT. Pusri / UPP Meneng (`P` • Kapasitas 227–250 Truk • Jarak 1,6 km)
-- **Peran Utama:** Penyangga urutan ke-2 truk prioritas (menampung limpahan bila Dermaga Bulusan penuh).
+- **Peran Utama & 4 Zona Resmi (Video Simulasi):**
+  - **`ZONA 1`:** Khusus **Truk Tronton (Golongan VII)**.
+  - **`ZONA 2`, `ZONA 3`, `ZONA 4`:** Khusus **Truk Sumbu 2 (Golongan VI)** (diisi berurutan 2 → 3 → 4).
+  - **Urutan Pelepasan ke Bulusan:** wajib berurutan mulai **`ZONA 1 → ZONA 2 → ZONA 3 → ZONA 4`**.
 - **Wajib Diingat di Pos P:**
-  - Posisi di kiri jalan (manuver lebih aman).
-  - Dahulukan pelepasan truk bertanda **`🟢 Prioritas`** atau antrean bertanda merah **`⚠️ >3 JAM`**.
-  - Saat menerima perintah HT/Posko bahwa Bulusan sudah lengang, ketuk **`➡ GESER KE POS BULUSAN`**.
+  - Ketuk kotak zona (`ZONA 1`–`ZONA 4`) di bagian atas layar sesuai golongan truk yang masuk; saat menggunakan **`➖ Keluar Acak`**, sistem otomatis mengeluarkan **Zona 1 dulu** baru Zona 2, 3, dan 4.
+  - Saat menerima perintah HT/Posko bahwa Bulusan lengang, ketuk **`➡ GESER KE POS BULUSAN`**.
 
 #### 4. Pos B — Dermaga Bulusan (`B` • Kapasitas 350–450 Truk • Jarak 500 m)
-- **Peran Utama:** Kantung parkir **terdekat pelabuhan (±1 menit)** sekaligus penyangga arus dari arah selatan (Jember).
+- **Peran Utama & 3 Zona Resmi (Video Simulasi):** Penyangga terdekat pelabuhan (±1 menit) dengan **3 Zona Parkir (`ZONA 1`, `ZONA 2`, `ZONA 3`)**.
+- **Urutan Pelepasan ke ASDP:** wajib berurutan **`ZONA 1` terlebih dahulu → diikuti `ZONA 2` → `ZONA 3`**.
 - **Wajib Diingat di Pos B:**
-  - **Dermaga Bulusan tidak beroperasi untuk sandar kapal** — seluruh kendaraan dilepas masuk ke Pelabuhan ASDP Ketapang.
-  - Untuk truk sedang **Gol. Vb & VIb dari arah Jember** (18 Des – 30 Des pukul 12.00 WIB), arahkan ke **Pelabuhan Tanjung Wangi** sesuai SKB (cek cepat di tab **`📖 Panduan & CCTV`**).
-  - Begitu pelabuhan lengang/dipanggil Posko, ketuk **`🚢 MASUK PELABUHAN ASDP`**.
+  - **Dermaga Bulusan tidak beroperasi untuk sandar kapal** — seluruh kendaraan dilepas ke Pelabuhan ASDP Ketapang.
+  - Truk **Gol. Vb & VIb dari arah Jember** (18–30 Des 12.00 WIB) diarahkan ke **Pelabuhan Tanjung Wangi** sesuai SKB.
+  - Begitu ASDP lengang/dipanggil Posko, ketuk **`🚢 MASUK PELABUHAN ASDP`**.
 
 #### 5. Pos G — Grand Watu Dodol / GWD (`G` • Kapasitas 150 Mobil • Jarak 7,0 km)
 - **Peran Utama:** Khusus **kendaraan kecil / penumpang** (mobil pribadi, travel, bus) saat antrean pelabuhan memanjang.
@@ -133,9 +135,9 @@ Operator Posko Terpadu membuka aplikasi di **laptop / monitor TV Posko** dan mem
 3. **Jaga Timer Info Dermaga ASDP / KSOP:**
    - Setiap menerima laporan kesiapan kapal/dermaga dari ASDP atau KSOP, klik tombol biru **`⚓ Konfirmasi Info Dermaga Baru Masuk`**.
    - Jika jeda melewati **15 menit**, muncul tanda merah **`LEPAS BERTAHAP!`** — segera jalankan pelepasan bertahap **10–15 unit/gelombang** agar aliran dermaga tidak terhenti.
-4. **Catat Info Arus dari Luar Kota (Tab `📡 Info Hulu`):**
-   - Setiap kali Polres Situbondo, Probolinggo/Exit Tol Besuki, Jember, atau Pos UPPKB Kalibaru melaporkan konvoi kendaraan besar, masukkan di menu **Info Hulu**.
-   - Layar Posko otomatis menampilkan **hitung mundur 2–3 jam** sehingga operator punya waktu emas untuk mengosongkan Pos Bulusan sebelum konvoi tiba.
+4. **Kendali Peta Rekayasa & Penutupan Sementara Keluar Kapal ASDP (Sesuai Video Simulasi):**
+   - Pada **Peta Rekayasa Lalu Lintas 5 Buffer Zone**, operator dapat melihat warna status seluruh pos sekaligus serta klik kotak pos mana saja untuk melihat rincian per zona (`ZONA 1`–`ZONA 4`).
+   - Saat kapal bongkar dan kendaraan keluar dari Pelabuhan ASDP, aktifkan tombol **`🚦 Tutup Sementara: Keluar Kapal ASDP`** untuk menandai penutupan arus Utara→Selatan di **Pintu Keluar ASDP** & Selatan→Utara di **Simpang 3 Farly** (tujuan Banyuwangi ke Selatan, tujuan Surabaya belok kanan lurus ke Utara).
 
 ### B. SOP Laporan Per Jam & Rekapitulasi Data (Excel / Google Sheets)
 1. **Laporan Rutin Per Jam ke Grup WA Pimpinan & Posko (5 Detik):**

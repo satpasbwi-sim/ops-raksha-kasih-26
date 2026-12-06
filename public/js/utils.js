@@ -201,6 +201,46 @@ export function getSkbRoutingAdvice(golongan, direction, now = new Date()) {
 }
 
 /**
+ * Ekstrak ID Zona parkir dari field golongan (mis. "ZONA 1 • Gol. VII" -> "ZONA 1")
+ */
+export function extractZoneId(entry, bzCode) {
+  const bz = BUFFER_ZONES[bzCode || entry.bz];
+  const zones = bz?.zones || [];
+  if (zones.length === 0) return 'ZONA 1';
+  const g = String(entry.golongan || '').toUpperCase();
+  for (const z of zones) {
+    if (g.includes(z.id)) return z.id;
+  }
+  // Pemetaan otomatis berbasis video simulasi untuk data lama tanpa tag ZONA
+  if (bzCode === 'PSR') {
+    if (g.includes('VII') || g.includes('VIII') || g.includes('IX') || entry.cardType === 'HIJAU') return 'ZONA 1';
+    return 'ZONA 2';
+  }
+  if (bzCode === 'HRM') {
+    if (g.includes('VII') || g.includes('VIII') || g.includes('IX')) return 'ZONA 2';
+    return 'ZONA 1';
+  }
+  return zones[0].id;
+}
+
+/**
+ * Hitung jumlah unit per zona di satu Buffer Zone
+ */
+export function computeZoneBreakdown(entries, bzCode) {
+  const bz = BUFFER_ZONES[bzCode];
+  if (!bz || !bz.zones) return [];
+  const active = (entries || []).filter(
+    (e) => e.bz === bzCode && (e.status === 'ANTRE' || e.status === 'SIAGA_JALAN')
+  );
+  return bz.zones.map((z) => {
+    const units = active
+      .filter((e) => extractZoneId(e, bzCode) === z.id)
+      .reduce((s, e) => s + Number(e.units || 0), 0);
+    return { ...z, units };
+  });
+}
+
+/**
  * Hitung ringkasan metrik 5 Buffer Zone & KPI global (identik rumus Spreadsheet Papan Pantau)
  */
 export function computeMetrics(state, now = Date.now()) {

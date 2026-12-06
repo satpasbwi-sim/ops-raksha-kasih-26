@@ -4,7 +4,7 @@
    ========================================================================== */
 
 import { DEFAULT_FIREBASE_CONFIG, DEFAULT_PARAMS, BUFFER_ZONES } from './config.js';
-import { buildCardCode } from './utils.js';
+import { buildCardCode, extractZoneId } from './utils.js';
 
 const STORAGE_STATE_KEY = 'rk26_local_state_v1';
 const STORAGE_FB_CFG_KEY = 'rk26_firebase_config_v1';
@@ -657,17 +657,26 @@ class OpsDataStore {
     if (!bzInfo) return { movedTotal: 0, nextBz: 'ASDP' };
     let remaining = Math.max(1, Math.min(500, Number(count) || 1));
 
+    const zoneRank = (e) => {
+      const zid = extractZoneId(e, bzCode);
+      const found = (bzInfo.zones || []).find((z) => z.id === zid);
+      return found ? found.order : 99;
+    };
+
     const getCandidates = (filter) =>
       this.state.entries
         .filter((e) => {
           if (e.bz !== bzCode) return false;
           if (e.status !== 'ANTRE' && e.status !== 'SIAGA_JALAN') return false;
           if (filter === 'ANY') return e.cardType !== 'TAHAN';
+          if (filter.startsWith('ZONA ')) return e.cardType !== 'TAHAN' && extractZoneId(e, bzCode) === filter;
           return e.cardType === filter;
         })
         .sort((a, b) => {
           if (a.status === 'SIAGA_JALAN' && b.status !== 'SIAGA_JALAN') return -1;
           if (b.status === 'SIAGA_JALAN' && a.status !== 'SIAGA_JALAN') return 1;
+          const zr = zoneRank(a) - zoneRank(b);
+          if (zr !== 0) return zr;
           return a.enteredAt - b.enteredAt;
         });
 
@@ -700,11 +709,16 @@ class OpsDataStore {
         // Create downstream / departed portion record
         const targetBz = bzInfo.nextBz === 'ASDP' ? bzCode : bzInfo.nextBz;
         const targetStatus = bzInfo.nextBz === 'ASDP' ? 'BERANGKAT' : 'ANTRE';
+        const nextZoneTag = targetBz === 'PSR'
+          ? (String(entry.golongan || '').includes('VII') ? 'ZONA 1 • Gol. VII' : 'ZONA 2 • Gol. VI')
+          : targetBz === 'BLS'
+            ? 'ZONA 1'
+            : (entry.golongan || 'Gol. VII');
         await this.addQueueEntry({
           bz: targetBz,
           cardType: entry.cardType,
           category: entry.category,
-          golongan: entry.golongan || 'Gol. VII',
+          golongan: nextZoneTag.slice(0, 24),
           direction: entry.direction || 'UTARA',
           lintasan: entry.lintasan || 'KETAPANG',
           plateInfo: `Pecahan ${entry.cardCode} (${remaining} Unit)`,

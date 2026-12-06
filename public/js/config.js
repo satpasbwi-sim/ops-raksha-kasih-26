@@ -93,7 +93,7 @@ export const BUFFER_ZONES = {
     cardPrefix: 'H',
     name: 'Lahan Pak Hermanto',
     shortName: 'Hermanto',
-    purpose: 'Pintu Pemilahan Truk Gol. VII–IX & Prioritas Sembako',
+    purpose: 'Filter Prioritas SKB, Zona 1 (Gol. VI Sumbu 2) & Zona 2 (Gol. VII Tronton)',
     defaultCapacity: 375,
     capacityNote: '±375 Truk Besar',
     distance: '7,1 km',
@@ -104,14 +104,19 @@ export const BUFFER_ZONES = {
     nextBz: 'SRT',
     nextLabel: 'Terminal Sritanjung (SRT)',
     vehicleGroup: 'TRUK',
-    fieldWarning: 'Lakukan Checklist 30 Detik & Spot-Check Fisik Bak untuk cegah kamuflase muatan. Pelepasan konvoi terukur 10–15 unit karena manuver crossing kanan jalan.'
+    zones: [
+      { id: 'ZONA 1', label: 'ZONA 1', sub: 'Gol. VI (Sumbu 2)', color: 'red', order: 1 },
+      { id: 'ZONA 2', label: 'ZONA 2', sub: 'Gol. VII (Tronton)', color: 'green', order: 2 }
+    ],
+    releaseOrderNote: 'Prioritas SKB lolos langsung ke ASDP. Pelepasan parkir ke Sritanjung wajib urut: ZONA 1 → ZONA 2.',
+    fieldWarning: 'Filter SKB di gerbang: Prioritas lolos langsung ke ASDP. Parkir: Gol. VI → ZONA 1, Gol. VII → ZONA 2. Keluar/masuk konvoi 10–15 truk (kanan jalan).'
   },
   SRT: {
     code: 'SRT',
     cardPrefix: 'S',
     name: 'Terminal Sritanjung',
     shortName: 'Sritanjung',
-    purpose: 'Urutan 3 Logistik Prioritas & Acuan Geofencing 2,65 km',
+    purpose: 'Antrean Jalur Linear Truk Besar & Batas Geofencing 2,65 km',
     defaultCapacity: 60,
     capacityNote: '60 Truk (Peta ASDP: s.d. 200 Truk — bisa diubah di Parameter)',
     distance: '4,0 km',
@@ -122,14 +127,18 @@ export const BUFFER_ZONES = {
     nextBz: 'PSR',
     nextLabel: 'PT. Pusri / UPP Meneng (PSR)',
     vehicleGroup: 'TRUK',
-    fieldWarning: 'Acuan radius larangan tiket online (Geofencing 2,65 km). Amankan manuver crossing kanan jalan secara konvoi 10–15 unit & larang kendaraan >4 m masuk Jalur Lingkar Farly.'
+    zones: [
+      { id: 'JALUR 1', label: 'JALUR ANTRE', sub: 'Masuk → Parkir → Keluar Pusri', color: 'red', order: 1 }
+    ],
+    releaseOrderNote: 'Antrean linear mengikuti jalur petugas dari Pintu Masuk ke Pintu Keluar menuju Pusri.',
+    fieldWarning: 'Acuan batas tiket 2,65 km. Ikuti jalur linear Pintu Masuk → Area Parkir → Pintu Keluar ke Pusri. Larang >4 m masuk Jalur Lingkar Farly.'
   },
   PSR: {
     code: 'PSR',
     cardPrefix: 'P',
     name: 'PT. Pusri / UPP Meneng',
     shortName: 'Pusri',
-    purpose: 'Urutan 2 Logistik Prioritas (Gol. VI Sumbu 2 & Gol. VII Tronton)',
+    purpose: 'Zona 1 (Gol. VII Tronton) & Zona 2–4 (Gol. VI Sumbu 2)',
     defaultCapacity: 227,
     capacityNote: '227 Truk (Puncak 250 Truk)',
     distance: '1,6 km',
@@ -140,14 +149,21 @@ export const BUFFER_ZONES = {
     nextBz: 'BLS',
     nextLabel: 'Dermaga Bulusan (BLS)',
     vehicleGroup: 'TRUK',
-    fieldWarning: 'Menampung limpahan dari Bulusan. Kendaraan ber-Kartu Hijau (Prioritas) tetap didahulukan saat pergeseran estafet ke Bulusan.'
+    zones: [
+      { id: 'ZONA 1', label: 'ZONA 1', sub: 'Gol. VII (Tronton)', color: 'green', order: 1 },
+      { id: 'ZONA 2', label: 'ZONA 2', sub: 'Gol. VI (Sumbu 2)', color: 'red', order: 2 },
+      { id: 'ZONA 3', label: 'ZONA 3', sub: 'Gol. VI (Sumbu 2)', color: 'red', order: 3 },
+      { id: 'ZONA 4', label: 'ZONA 4', sub: 'Gol. VI (Sumbu 2)', color: 'red', order: 4 }
+    ],
+    releaseOrderNote: 'Masuk: Gol. VII → ZONA 1; Gol. VI → ZONA 2, 3, 4. Pelepasan ke Bulusan wajib urut: ZONA 1 → 2 → 3 → 4.',
+    fieldWarning: 'Penempatan: Gol. VII Tronton di ZONA 1; Gol. VI Sumbu 2 di ZONA 2–4. Pelepasan menuju Bulusan wajib berurutan mulai ZONA 1 sampai ZONA 4.'
   },
   BLS: {
     code: 'BLS',
     cardPrefix: 'B',
     name: 'Dermaga Bulusan',
     shortName: 'Bulusan',
-    purpose: 'Urutan 1 Logistik Siap Muat & Penyangga Arah Selatan (Jember)',
+    purpose: '3 Zona Siap Muat ASDP Ketapang (Zona 1 → Zona 2 → Zona 3)',
     defaultCapacity: 450,
     capacityNote: '350 Truk normal / 450 Truk puncak (Tidak untuk sandar kapal)',
     distance: '500 m',
@@ -158,14 +174,20 @@ export const BUFFER_ZONES = {
     nextBz: 'ASDP',
     nextLabel: 'Pelabuhan ASDP Ketapang',
     vehicleGroup: 'TRUK',
-    fieldWarning: 'Kantong terdekat pelabuhan (±1 menit). Dermaga Bulusan TIDAK beroperasi sandar kapal—fokus pelepasan bertahap ke gerbang ASDP sesuai slot dermaga.'
+    zones: [
+      { id: 'ZONA 1', label: 'ZONA 1', sub: 'Keluar Pertama', color: 'red', order: 1 },
+      { id: 'ZONA 2', label: 'ZONA 2', sub: 'Keluar Kedua', color: 'red', order: 2 },
+      { id: 'ZONA 3', label: 'ZONA 3', sub: 'Keluar Ketiga', color: 'red', order: 3 }
+    ],
+    releaseOrderNote: 'Saat ASDP lengang, pelepasan wajib berurutan: ZONA 1 terlebih dahulu → ZONA 2 → ZONA 3.',
+    fieldWarning: 'Pelepasan menuju Pelabuhan ASDP wajib berurutan mulai ZONA 1, diikuti ZONA 2 dan ZONA 3. Dermaga Bulusan tidak untuk sandar kapal.'
   },
   GWD: {
     code: 'GWD',
     cardPrefix: 'G',
     name: 'Grand Watu Dodol (GWD)',
     shortName: 'GWD',
-    purpose: 'Khusus Kendaraan Kecil / Penumpang (Mobil Pribadi, Travel, Bus)',
+    purpose: 'Khusus Kendaraan Kecil / Roda 4 (Pintu Masuk → Jalur GWD → ASDP)',
     defaultCapacity: 150,
     capacityNote: '±150 Kendaraan Kecil (+ Cadangan UPPKB Watudodol)',
     distance: '7,0 km',
@@ -176,7 +198,11 @@ export const BUFFER_ZONES = {
     nextBz: 'ASDP',
     nextLabel: 'Pelabuhan ASDP Ketapang',
     vehicleGroup: 'KECIL',
-    fieldWarning: 'Normalnya mobil penumpang langsung ke pelabuhan; alihkan ke GWD saat antrean padat. Cek kendaraan listrik (EV) baterai WAJIB <50%. Jika GWD penuh/cuaca buruk, alihkan ke UPPKB Watudodol.'
+    zones: [
+      { id: 'JALUR R4', label: 'JALUR R4', sub: 'Kendaraan Kecil / EV', color: 'amber', order: 1 }
+    ],
+    releaseOrderNote: 'Diisi saat parkiran R4 ASDP padat; dilepas bertahap ke ASDP begitu parkiran R4 lengang.',
+    fieldWarning: 'Cek baterai mobil listrik (EV) wajib <50%. Jika GWD penuh/cuaca buruk, alihkan ke UPPKB Watudodol.'
   }
 };
 

@@ -17,6 +17,8 @@ import {
   formatDuration,
   getOperationPhase,
   getSkbRoutingAdvice,
+  extractZoneId,
+  computeZoneBreakdown,
   computeMetrics,
   generateWaReport,
   exportEntriesToCsv,
@@ -49,6 +51,7 @@ const ui = {
   lastVoiceHeard: '',
   fieldMode: 'IN', // 'IN' | 'OUT' | 'PHYS'
   outFilter: 'ANY', // 'ANY' | 'HIJAU' | 'REGULER' | 'PENUMPANG'
+  selectedZone: 'ZONA 1',
   deferredInstallPrompt: null,
   selectedKind: 'CAMPUR', // 'CAMPUR' | 'HIJAU' | 'REGULER' | 'TAHAN' | 'PENUMPANG' | 'EV'
   helperVehicle: 'Gol. Vb',
@@ -74,6 +77,8 @@ function getRole() {
 function setDefaultKindForRole(role) {
   if (!role || !role.bz) return;
   ui.selectedKind = 'CAMPUR';
+  const zones = BUFFER_ZONES[role.bz]?.zones || [];
+  ui.selectedZone = zones[0]?.id || 'ZONA 1';
 }
 
 function showToast(msg, type = 'info', undoEntryId = null) {
@@ -305,6 +310,21 @@ function renderFieldPosMainTab(role, state, metrics) {
         </div>
       </div>
 
+      ${bz.zones && bz.zones.length > 1 ? `
+        <div class="zone-strip">
+          ${computeZoneBreakdown(state.entries, bzCode).map((z) => `
+            <button type="button" class="zone-tile ${ui.selectedZone === z.id ? 'selected' : ''}" data-action="pick-zone" data-val="${z.id}">
+              <div class="zone-tile-head">${escapeHtml(z.label)}</div>
+              <div class="zone-tile-num">${z.units}</div>
+              <div class="zone-tile-sub">${escapeHtml(z.sub)}</div>
+            </button>
+          `).join('')}
+        </div>
+        <div class="text-sm text-muted mt-8" style="text-align:center">
+          📌 ${escapeHtml(bz.releaseOrderNote)}
+        </div>
+      ` : ''}
+
       ${bz.crossingRisk ? `
         <div class="banner banner-warn mt-12" style="margin-bottom:0">
           <div class="banner-text">⚠️ <strong>Posisi Kanan Jalan:</strong> Keluar/masuk konvoi 10–15 truk, hentikan arus 2 arah.</div>
@@ -462,7 +482,7 @@ function renderFieldPosMainTab(role, state, metrics) {
                   <span class="text-sm font-mono"><strong>${formatDuration(waitMin)}</strong></span>
                 </div>
                 <div class="text-sm text-muted">
-                  ${escapeHtml(e.category)}${e.plateInfo && !e.plateInfo.startsWith('Batch ') ? ` • ${escapeHtml(e.plateInfo)}` : ''} • Masuk ${formatTimeWIB(e.enteredAt)}
+                  ${escapeHtml(e.category)} • <strong>${escapeHtml(extractZoneId(e, bzCode))}</strong> • Masuk ${formatTimeWIB(e.enteredAt)}
                 </div>
                 <div class="queue-actions">
                   ${!isTahan ? `
@@ -485,11 +505,154 @@ function renderFieldPosMainTab(role, state, metrics) {
   `;
 }
 
+/* ===================== PETA SKEMA INTERAKTIF (SESUAI VIDEO SIMULASI) ===================== */
+
+function renderCorridorMapCard(state, metrics, allowExitToggle = false) {
+  const agingCap = state.ops.params.agingCapMin;
+  const exitGateClosed = Boolean(state.ops.weatherChecklist?.ringRoad);
+
+  const toneColors = {
+    green: { fill: '#113a27', stroke: '#22c55e', badge: '#4ade80' },
+    amber: { fill: '#422c0c', stroke: '#f59e0b', badge: '#fbbf24' },
+    red: { fill: '#471316', stroke: '#ef4444', badge: '#f87171' }
+  };
+
+  const getStyle = (code) => {
+    const fs = friendlyStatus(metrics.bzStats[code], agingCap);
+    return { ...toneColors[fs.tone], st: metrics.bzStats[code], fs };
+  };
+
+  const bls = getStyle('BLS');
+  const psr = getStyle('PSR');
+  const srt = getStyle('SRT');
+  const hrm = getStyle('HRM');
+  const gwd = getStyle('GWD');
+
+  return `
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🗺️ Peta Rekayasa Lalu Lintas & Estafet 5 Buffer Zone</h2>
+          <div class="card-sub">Sesuai simulasi: Hermanto (Z1→Z2) → Sritanjung → Pusri (Z1→Z4) → Bulusan (Z1→Z3) → ASDP • R4: GWD → ASDP.</div>
+        </div>
+        ${allowExitToggle ? `
+          <button class="btn btn-sm ${exitGateClosed ? 'btn-red' : 'btn-outline'}" data-action="toggle-asdp-exit">
+            🚦 ${exitGateClosed ? 'Buka Arus (Keluar ASDP Selesai)' : 'Tutup Sementara: Keluar Kapal ASDP'}
+          </button>
+        ` : ''}
+      </div>
+
+      ${exitGateClosed ? `
+        <div class="banner banner-danger mb-8">
+          <div class="banner-text">
+            <strong>🚦 PENUTUPAN SEMENTARA KELUAR PELABUHAN ASDP AKTIF:</strong><br/>
+            • <strong>Pintu Keluar ASDP:</strong> Tutup arus Utara → Selatan • <strong>Simp. 3 Farly:</strong> Tutup arus Selatan → Utara.<br/>
+            • Keluar ASDP: tujuan Banyuwangi arahkan ke <strong>Selatan</strong>, tujuan Surabaya belok kanan lurus ke <strong>Utara</strong>.
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="corridor-map-wrap">
+        <svg class="corridor-svg" viewBox="0 0 920 355" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background Grid / Sea -->
+          <rect x="0" y="0" width="920" height="355" rx="10" fill="#081529"/>
+          <!-- Ring Road Block -->
+          <rect x="74" y="40" width="380" height="122" rx="10" fill="#10291c" stroke="#22c55e" stroke-opacity="0.35" stroke-width="2"/>
+          <text x="264" y="29" fill="#93c5fd" font-size="12" font-weight="800" text-anchor="middle">JALAN LINGKAR (UMUM BWI ↔ SBY • LARANG &gt;4M DI FARLY)</text>
+
+          <!-- Main Roads -->
+          <path d="M 18 184 L 560 184 Q 618 184 648 228 Q 674 268 725 268 L 902 268" fill="none" stroke="#334155" stroke-width="26" stroke-linecap="round"/>
+          <path d="M 18 184 L 560 184 Q 618 184 648 228 Q 674 268 725 268 L 902 268" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="10 8"/>
+          <!-- Ring Road Path -->
+          <path d="M 60 184 L 60 44 L 468 44 L 468 184" fill="none" stroke="#334155" stroke-width="18" stroke-linejoin="round"/>
+          <path d="M 60 184 L 60 44 L 468 44 L 468 184" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="8 6"/>
+
+          <!-- Direction Labels -->
+          <text x="22" y="164" fill="#cbd5e1" font-size="10.5" font-weight="800">← KOTA BWI</text>
+          <text x="898" y="295" fill="#cbd5e1" font-size="10.5" font-weight="800" text-anchor="end">ARAH SURABAYA / SITUBONDO →</text>
+
+          <!-- Simp 3 Farly & KP3 -->
+          <rect x="14" y="112" width="84" height="32" rx="7" fill="${exitGateClosed ? '#7f1d1d' : '#1e3a8a'}" stroke="${exitGateClosed ? '#ef4444' : '#60a5fa'}" stroke-width="2"/>
+          <text x="56" y="132" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SIMP 3 FARLY</text>
+          ${exitGateClosed ? '<circle cx="60" cy="184" r="10" fill="#ef4444" stroke="#fff" stroke-width="2"/><text x="60" y="188" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">✕</text>' : ''}
+
+          <rect x="422" y="112" width="88" height="32" rx="7" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+          <text x="466" y="132" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SIMP 3 KP3</text>
+
+          <!-- BULUSAN (Bottom Left) -->
+          <g class="corridor-node" data-action="inspect-pos-map" data-bz="BLS">
+            <rect x="28" y="218" width="132" height="96" rx="10" fill="${bls.fill}" stroke="${bls.stroke}" stroke-width="2.5"/>
+            <text x="94" y="238" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">B • BULUSAN</text>
+            <text x="94" y="262" fill="${bls.badge}" font-size="16" font-weight="900" text-anchor="middle">${bls.st.totalActive}/${bls.st.cap}</text>
+            <text x="94" y="280" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Urut: ZONA 1→2→3</text>
+            <text x="94" y="298" fill="${bls.badge}" font-size="10" font-weight="800" text-anchor="middle">${bls.fs.text}</text>
+          </g>
+
+          <!-- LCM -->
+          <rect x="172" y="226" width="52" height="78" rx="8" fill="#172554" stroke="#64748b" stroke-width="1.5"/>
+          <text x="198" y="268" fill="#cbd5e1" font-size="11" font-weight="900" text-anchor="middle">LCM</text>
+
+          <!-- ASDP KETAPANG -->
+          <rect x="236" y="218" width="132" height="96" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="302" y="242" fill="#fbbf24" font-size="12" font-weight="900" text-anchor="middle">⚓ ASDP KETAPANG</text>
+          <text x="302" y="263" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">STATUS: ${state.ops.portStatus}</text>
+          <text x="302" y="282" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Masuk Kapal: ${metrics.totalDeparted} unit</text>
+          <text x="302" y="299" fill="#93c5fd" font-size="9.5" text-anchor="middle">${state.ops.activeVessels} Kapal • ${state.ops.activeDocks} Dermaga</text>
+          ${exitGateClosed ? '<circle cx="268" cy="184" r="10" fill="#ef4444" stroke="#fff" stroke-width="2"/><text x="268" y="188" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">✕</text>' : ''}
+
+          <!-- PT. PUSRI -->
+          <g class="corridor-node" data-action="inspect-pos-map" data-bz="PSR">
+            <rect x="380" y="218" width="138" height="96" rx="10" fill="${psr.fill}" stroke="${psr.stroke}" stroke-width="2.5"/>
+            <text x="449" y="238" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">P • PT. PUSRI</text>
+            <text x="449" y="262" fill="${psr.badge}" font-size="16" font-weight="900" text-anchor="middle">${psr.st.totalActive}/${psr.st.cap}</text>
+            <text x="449" y="280" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Z1:Tronton • Z2-4:Gol.VI</text>
+            <text x="449" y="298" fill="${psr.badge}" font-size="10" font-weight="800" text-anchor="middle">${psr.fs.text}</text>
+          </g>
+
+          <!-- TERMINAL SRITANJUNG (Top Right, Kanan Jalan) -->
+          <g class="corridor-node" data-action="inspect-pos-map" data-bz="SRT">
+            <rect x="526" y="48" width="160" height="96" rx="10" fill="${srt.fill}" stroke="${srt.stroke}" stroke-width="2.5"/>
+            <text x="606" y="68" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">S • SRITANJUNG</text>
+            <text x="606" y="92" fill="${srt.badge}" font-size="16" font-weight="900" text-anchor="middle">${srt.st.totalActive}/${srt.st.cap}</text>
+            <text x="606" y="110" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Jalur Linear • Batas 2,65km</text>
+            <text x="606" y="128" fill="${srt.badge}" font-size="10" font-weight="800" text-anchor="middle">${srt.fs.text}</text>
+          </g>
+
+          <!-- LAHAN PAK HERMANTO (Far Right, Kanan Jalan) -->
+          <g class="corridor-node" data-action="inspect-pos-map" data-bz="HRM">
+            <rect x="742" y="140" width="162" height="96" rx="10" fill="${hrm.fill}" stroke="${hrm.stroke}" stroke-width="2.5"/>
+            <text x="823" y="160" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">H • HERMANTO</text>
+            <text x="823" y="184" fill="${hrm.badge}" font-size="16" font-weight="900" text-anchor="middle">${hrm.st.totalActive}/${hrm.st.cap}</text>
+            <text x="823" y="202" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Filter SKB • Z1:VI / Z2:VII</text>
+            <text x="823" y="220" fill="${hrm.badge}" font-size="10" font-weight="800" text-anchor="middle">${hrm.fs.text}</text>
+          </g>
+
+          <!-- GRAND WATU DODOL / GWD (Bottom Right, Kiri Jalan) -->
+          <g class="corridor-node" data-action="inspect-pos-map" data-bz="GWD">
+            <rect x="576" y="254" width="154" height="86" rx="10" fill="${gwd.fill}" stroke="${gwd.stroke}" stroke-width="2.5"/>
+            <text x="653" y="274" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">G • GWD (R4/KK)</text>
+            <text x="653" y="297" fill="${gwd.badge}" font-size="16" font-weight="900" text-anchor="middle">${gwd.st.totalActive}/${gwd.st.cap}</text>
+            <text x="653" y="314" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Mobil Pribadi • EV &lt;50%</text>
+            <text x="653" y="330" fill="${gwd.badge}" font-size="10" font-weight="800" text-anchor="middle">${gwd.fs.text}</text>
+          </g>
+
+          <!-- Relay Arrows (Estafet Flow) -->
+          <text x="720" y="164" fill="#fbbf24" font-size="11" font-weight="900" text-anchor="middle">← Estafet</text>
+          <text x="530" y="176" fill="#fbbf24" font-size="11" font-weight="900" text-anchor="middle">↙ Pusri</text>
+          <text x="355" y="210" fill="#fbbf24" font-size="10.5" font-weight="900" text-anchor="middle">← Ke Bulusan</text>
+          <text x="166" y="210" fill="#4ade80" font-size="10.5" font-weight="900" text-anchor="middle">ASDP →</text>
+        </svg>
+      </div>
+    </section>
+  `;
+}
+
 /* ===================== 3. TAB SEMUA POS (RINGKAS UNTUK ANGGOTA) ===================== */
 
 function renderAllPosSimpleTab(state, metrics) {
   const agingCap = state.ops.params.agingCapMin;
   return `
+    ${renderCorridorMapCard(state, metrics, false)}
     <section class="card">
       <div class="card-header">
         <div>
@@ -668,6 +831,7 @@ function renderPoskoMainTab(state, metrics) {
           const bz = BUFFER_ZONES[code];
           const st = metrics.bzStats[code];
           const fs = friendlyStatus(st, ops.params.agingCapMin);
+          const zBreak = computeZoneBreakdown(state.entries, code);
           return `
             <div class="bz-card status-${fs.tone}">
               <div class="flex-between">
@@ -679,6 +843,9 @@ function renderPoskoMainTab(state, metrics) {
                 <span>Antre: <strong>${st.antreUnits}</strong> • Siap Jalan: <strong>${st.siagaUnits}</strong></span>
                 <span><strong>${st.totalActive}/${st.cap}</strong></span>
               </div>
+              ${zBreak.length > 1 ? `
+                <div class="text-sm text-muted">${zBreak.map((z) => `${z.label}: <strong>${z.units}</strong>`).join(' • ')}</div>
+              ` : ''}
               <div class="text-sm text-muted">Paling lama menunggu: <strong>${formatDuration(st.maxWaitMin)}</strong></div>
               <button class="btn btn-sm btn-gold btn-block mt-8" data-action="quick-precall-bz" data-bz="${code}">📣 Panggil Pos ${escapeHtml(bz.shortName)}</button>
             </div>
@@ -686,6 +853,8 @@ function renderPoskoMainTab(state, metrics) {
         }).join('')}
       </div>
     </section>
+
+    ${renderCorridorMapCard(state, metrics, true)}
   `;
 }
 
@@ -951,7 +1120,16 @@ async function quickAddVehicles(role, units, plateInfo = '', extraChecks = {}) {
     kind === 'EV' ? 'Mobil Listrik EV (<50%)' :
     kind === 'PENUMPANG' ? 'Mobil Pribadi / Penumpang' : 'Truk Reguler';
 
-  const golongan = (kind === 'PENUMPANG' || kind === 'EV' || (kind === 'CAMPUR' && bzCode === 'GWD')) ? 'Gol. IVa' : 'Gol. VII';
+  const baseGol = (kind === 'PENUMPANG' || kind === 'EV' || (kind === 'CAMPUR' && bzCode === 'GWD'))
+    ? 'Gol. IVa'
+    : (bzCode === 'PSR' && ui.selectedZone === 'ZONA 1') || (bzCode === 'HRM' && ui.selectedZone === 'ZONA 2')
+      ? 'Gol. VII'
+      : (bzCode === 'PSR' || bzCode === 'HRM')
+        ? 'Gol. VI'
+        : 'Gol. VII';
+
+  const zonePrefix = (BUFFER_ZONES[bzCode]?.zones?.length > 1 && ui.selectedZone) ? `${ui.selectedZone} • ` : '';
+  const golongan = `${zonePrefix}${baseGol}`.slice(0, 24);
 
   const res = await store.addQueueEntry({
     bz: bzCode,
@@ -1182,6 +1360,43 @@ document.addEventListener('click', async (ev) => {
     if (action === 'pick-kind') {
       ui.selectedKind = btn.dataset.val;
       render();
+      return;
+    }
+
+    if (action === 'pick-zone') {
+      ui.selectedZone = btn.dataset.val;
+      render();
+      return;
+    }
+
+    if (action === 'toggle-asdp-exit') {
+      const current = Boolean(store.state.ops.weatherChecklist?.ringRoad);
+      const nextChecklist = { ...(store.state.ops.weatherChecklist || {}), ringRoad: !current };
+      await store.updateOpsState({ weatherChecklist: nextChecklist }, 'Posko Terpadu');
+      showToast(!current ? '🚦 Penutupan sementara Keluar Kapal ASDP AKTIF!' : '✅ Arus depan ASDP dibuka normal kembali.', !current ? 'danger' : 'success');
+      return;
+    }
+
+    if (action === 'inspect-pos-map') {
+      const bzCode = btn.dataset.bz;
+      const bz = BUFFER_ZONES[bzCode];
+      if (!bz) return;
+      const zBreak = computeZoneBreakdown(store.state.entries, bzCode);
+      const st = computeMetrics(store.state).bzStats[bzCode];
+      openModal(`${bz.cardPrefix} — ${bz.name}`, `
+        <p class="text-sm text-muted mb-8">${escapeHtml(bz.purpose)} • Jarak ${bz.distance} (${bz.travelMin} mnt)</p>
+        <div class="banner banner-info mb-8"><div class="banner-text"><strong>Urutan Operasi Video Simulasi:</strong> ${escapeHtml(bz.releaseOrderNote)}</div></div>
+        <div class="zone-strip mb-8">
+          ${zBreak.map((z) => `
+            <div class="zone-tile">
+              <div class="zone-tile-head">${escapeHtml(z.label)}</div>
+              <div class="zone-tile-num">${z.units}</div>
+              <div class="zone-tile-sub">${escapeHtml(z.sub)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="text-sm text-muted">Total aktif: <strong>${st.totalActive}/${st.cap} unit</strong> (${st.occupancyPct}%) • Paling lama antre: <strong>${formatDuration(st.maxWaitMin)}</strong></div>
+      `);
       return;
     }
 
