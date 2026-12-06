@@ -52,7 +52,6 @@ const ui = {
   outFilter: 'ANY', // 'ANY' | 'HIJAU' | 'REGULER' | 'PENUMPANG'
   deferredInstallPrompt: null,
   selectedKind: 'HIJAU', // 'HIJAU' | 'REGULER' | 'TAHAN' | 'PENUMPANG' | 'EV'
-  showOptionalForm: false,
   helperVehicle: 'Gol. Vb',
   helperDir: 'UTARA',
   lastPreCallCount: 0,
@@ -78,7 +77,6 @@ function setDefaultKindForRole(role) {
   if (role.bz === 'GWD') ui.selectedKind = 'PENUMPANG';
   else if (role.bz === 'HRM') ui.selectedKind = 'HIJAU';
   else ui.selectedKind = 'REGULER';
-  ui.showOptionalForm = false;
 }
 
 function showToast(msg, type = 'info', undoEntryId = null) {
@@ -381,32 +379,6 @@ function renderFieldPosMainTab(role, state, metrics) {
             </button>
           `).join('')}
         </div>
-
-        <button type="button" class="collapsible-toggle" data-action="toggle-optional">
-          ${ui.showOptionalForm ? '▴ Sembunyikan Nopol / Catatan' : '▾ Tambah Nopol / Jumlah Lain / Ceklis (Opsional)'}
-        </button>
-
-        ${ui.showOptionalForm ? `
-          <form id="custom-entry-form" class="mt-12">
-            <div class="form-grid mb-8">
-              <div class="field">
-                <label>Jumlah Unit Lainnya</label>
-                <input type="number" id="opt-units" class="input" min="1" max="500" value="1" required />
-              </div>
-              <div class="field">
-                <label>No. Polisi / Keterangan (Opsional)</label>
-                <input type="text" id="opt-plate" class="input" maxlength="95" placeholder="Mis: DK 8210 AC / Muatan beras" />
-              </div>
-            </div>
-            ${isHrm ? `
-              <div class="checklist mb-8">
-                <label class="check-item"><input type="checkbox" id="opt-surat" checked /> Surat Muatan / SUMBA</label>
-                <label class="check-item"><input type="checkbox" id="opt-bak" checked /> Cek Fisik Bak (Bukan Kamuflase)</label>
-              </div>
-            ` : ''}
-            <button type="submit" class="btn btn-gold btn-block">💾 Simpan Data Tambahan</button>
-          </form>
-        ` : ''}
       ` : ui.fieldMode === 'OUT' ? `
         <!-- MODE KELUAR ACAK / SEBAGIAN (OTOMATIS POTONG FIFO) -->
         <div class="banner banner-info mb-8" style="padding:9px 12px;font-size:12.5px">
@@ -1269,12 +1241,6 @@ document.addEventListener('click', async (ev) => {
       return;
     }
 
-    if (action === 'toggle-optional') {
-      ui.showOptionalForm = !ui.showOptionalForm;
-      render();
-      return;
-    }
-
     if (action === 'relay-entry') {
       const entry = store.state.entries.find((e) => e.id === btn.dataset.id);
       const role = getRole();
@@ -1426,19 +1392,6 @@ document.addEventListener('submit', async (ev) => {
       playAlertBeep('info');
       speakIndonesian(`Jumlah fisik Pos ${BUFFER_ZONES[role.bz].shortName} disesuaikan menjadi ${target} unit.`, ui.voiceEnabled, [80]);
       showToast(`✓ Jumlah fisik disesuaikan menjadi ${target} unit.`, 'success');
-      return;
-    }
-
-    if (form.id === 'custom-entry-form') {
-      const role = getRole();
-      const units = Math.max(1, Math.min(500, Number(document.getElementById('opt-units')?.value || 1)));
-      const plate = document.getElementById('opt-plate')?.value.trim() || '';
-      const extra = {};
-      if (document.getElementById('opt-surat')) extra.suratMuatan = document.getElementById('opt-surat').checked;
-      if (document.getElementById('opt-bak')) extra.spotCheckBak = document.getElementById('opt-bak').checked;
-      await quickAddVehicles(role, units, plate, extra);
-      ui.showOptionalForm = false;
-      render();
       return;
     }
 
