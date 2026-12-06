@@ -3,7 +3,7 @@
    + FALLBACK DEMO LOKAL (LOCALSTORAGE + BROADCASTCHANNEL ANTAR-TAB)
    ========================================================================== */
 
-import { DEFAULT_FIREBASE_CONFIG, DEFAULT_PARAMS, BUFFER_ZONES } from './config.js';
+import { DEFAULT_FIREBASE_CONFIG, DEFAULT_SHEETS_WEBHOOK_URL, DEFAULT_PARAMS, BUFFER_ZONES } from './config.js';
 import { buildCardCode, extractZoneId, formatDateTimeWIB } from './utils.js';
 
 const STORAGE_STATE_KEY = 'rk26_local_state_v1';
@@ -400,13 +400,14 @@ class OpsDataStore {
   }
 
   getSheetsWebhookUrl() {
-    return localStorage.getItem(STORAGE_SHEETS_URL_KEY) || '';
+    const saved = localStorage.getItem(STORAGE_SHEETS_URL_KEY);
+    if (saved !== null) return saved;
+    return DEFAULT_SHEETS_WEBHOOK_URL || '';
   }
 
   saveSheetsWebhookUrl(url) {
     const clean = String(url || '').trim();
-    if (!clean) localStorage.removeItem(STORAGE_SHEETS_URL_KEY);
-    else localStorage.setItem(STORAGE_SHEETS_URL_KEY, clean);
+    localStorage.setItem(STORAGE_SHEETS_URL_KEY, clean);
     this._notify();
   }
 
