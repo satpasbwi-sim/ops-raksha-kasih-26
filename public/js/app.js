@@ -741,7 +741,7 @@ function renderAllPosSimpleTab(state, metrics) {
           <h2 class="card-title">📊 Kondisi 5 Kantung Parkir</h2>
           <div class="card-sub">Total Antre: <strong>${metrics.totalActive} unit</strong> • Masuk Kapal: <strong>${metrics.totalDeparted} unit</strong></div>
         </div>
-        <button class="btn btn-sm btn-green" data-action="open-wa-modal">📲 Laporan WA</button>
+        <button class="btn btn-sm btn-green btn-mobile-full" data-action="open-wa-modal">📲 Laporan WA</button>
       </div>
 
       <div class="pos-list-simple">
@@ -869,12 +869,12 @@ function renderPoskoMainTab(state, metrics) {
       <section class="card">
         <div class="card-header">
           <h2 class="card-title">🚦 Status Pelabuhan & Laporan</h2>
-          <div class="flex-gap">
+          <div class="report-btn-row">
             <button class="btn btn-sm btn-green" data-action="open-wa-modal">📲 Laporan WA</button>
             <button class="btn btn-sm btn-outline" data-action="export-csv">📥 Excel/CSV</button>
           </div>
         </div>
-        <div class="chip-row cols-3 mb-8">
+        <div class="chip-row cols-3 keep-row mb-8">
           <button class="chip-btn ${ops.portStatus === 'HIJAU' ? 'active-green' : ''}" data-action="set-port-status" data-val="HIJAU"><span>🟢 HIJAU</span><span style="font-size:11px;font-weight:600">Normal</span></button>
           <button class="chip-btn ${ops.portStatus === 'KUNING' ? 'active-amber' : ''}" data-action="set-port-status" data-val="KUNING"><span>🟡 KUNING</span><span style="font-size:11px;font-weight:600">Antre ≥1 km</span></button>
           <button class="chip-btn ${ops.portStatus === 'MERAH' ? 'active-red' : ''}" data-action="set-port-status" data-val="MERAH"><span>🔴 MERAH</span><span style="font-size:11px;font-weight:600">Antre ≥2 km</span></button>

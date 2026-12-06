@@ -606,6 +606,35 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
   min-height: 46px;
 }
+
+.report-btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.report-btn-row .btn {
+  width: 100%;
+  min-height: 42px;
+  white-space: nowrap;
+  padding: 8px 10px;
+}
+@media (min-width: 640px) {
+  .report-btn-row {
+    width: auto;
+    display: flex;
+    align-items: center;
+  }
+  .report-btn-row .btn {
+    width: auto;
+  }
+}
+@media (max-width: 520px) {
+  .btn-mobile-full {
+    width: 100%;
+    min-height: 42px;
+  }
+}
 .chip-btn.active {
   background: #2563eb;
   color: #fff;
