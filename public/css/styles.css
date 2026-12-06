@@ -861,10 +861,10 @@ tr:last-child td { border-bottom: none; }
 /* Mode Switcher Tabs inside Field Card */
 .mode-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: 0.85fr 1.25fr 0.9fr;
+  gap: 4px;
   background: var(--bg-input);
-  padding: 5px;
+  padding: 4px;
   border-radius: 12px;
   border: 1px solid var(--border);
   margin-bottom: 12px;
