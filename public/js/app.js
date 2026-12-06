@@ -7,8 +7,7 @@ import {
   BUFFER_ZONES,
   BZ_ORDER,
   LINTASAN_LIST,
-  EXEMPT_GOODS_15,
-  EMERGENCY_CONTACTS
+  EXEMPT_GOODS_15
 } from './config.js';
 import {
   escapeHtml,
@@ -754,24 +753,12 @@ function renderSimpleGuideTab() {
     <section class="card">
       <h2 class="card-title mb-8">📌 5 Aturan Wajib Hafal di Lapangan (SKB)</h2>
       <div class="queue-list text-sm">
-        <div class="queue-item"><strong>1. Batas Tiket Online:</strong> Dilarang beli tiket dalam radius <strong>2,65 km</strong> (batas Terminal Sritanjung). Belum bertiket → arahkan keluar ke kantung parkir.</div>
-        <div class="queue-item"><strong>2. Mobil Listrik (EV):</strong> Baterai WAJIB <strong>di bawah 50%</strong> sebelum masuk kapal. Jika >50%, bantu koordinasi jadwalkan ulang tiket dengan ramah.</div>
-        <div class="queue-item"><strong>3. Tinggi > 4 Meter:</strong> DILARANG lewat Jalur Lingkar Farly karena ada rel kereta api.</div>
-        <div class="queue-item"><strong>4. Pos Hermanto & Sritanjung (Kanan Jalan):</strong> Lepas/masukkan truk per konvoi <strong>10–15 unit</strong> dengan 2 petugas hentikan arus 2 arah.</div>
-        <div class="queue-item"><strong>5. GWD Penuh / Cuaca Buruk:</strong> Alihkan mobil pribadi ke rest area cadangan <strong>UPPKB Watudodol</strong> (selatan: UPPKB Kalibaru Manis).</div>
-        <div class="queue-item"><strong>Barang Boleh Melintas (Wajib Surat Muatan / <a href="https://emanifest-hubdat.kemenhub.go.id" target="_blank" rel="noopener">SUMBA</a> + Bebas ODOL):</strong><br/><span class="text-muted">${EXEMPT_GOODS_15.join(' • ')}</span></div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title mb-8">☎️ Nomor Penting Lainnya</h2>
-      <div class="queue-list">
-        ${EMERGENCY_CONTACTS.map((c) => `
-          <a href="${c.href}" target="${c.href.startsWith('http') ? '_blank' : '_self'}" rel="noopener" class="queue-item" style="flex-direction:row;justify-content:space-between;align-items:center">
-            <strong>${escapeHtml(c.label)}</strong>
-            <span class="pill pill-green">${escapeHtml(c.number)}</span>
-          </a>
-        `).join('')}
+        <div class="queue-item" style="display:block;line-height:1.55"><strong>1. Batas Tiket Online:</strong> Dilarang beli tiket dalam radius <strong>2,65 km</strong> (batas Terminal Sritanjung). Belum bertiket → arahkan keluar ke kantung parkir.</div>
+        <div class="queue-item" style="display:block;line-height:1.55"><strong>2. Mobil Listrik (EV):</strong> Baterai WAJIB <strong>di bawah 50%</strong> sebelum masuk kapal. Jika &gt;50%, bantu koordinasi jadwalkan ulang tiket dengan ramah.</div>
+        <div class="queue-item" style="display:block;line-height:1.55"><strong>3. Tinggi &gt; 4 Meter:</strong> DILARANG lewat Jalur Lingkar Farly karena ada rel kereta api.</div>
+        <div class="queue-item" style="display:block;line-height:1.55"><strong>4. Pos Hermanto &amp; Sritanjung (Kanan Jalan):</strong> Lepas/masukkan truk per konvoi <strong>10–15 unit</strong> dengan 2 petugas hentikan arus 2 arah.</div>
+        <div class="queue-item" style="display:block;line-height:1.55"><strong>5. GWD Penuh / Cuaca Buruk:</strong> Alihkan mobil pribadi ke rest area cadangan <strong>UPPKB Watudodol</strong> (selatan: UPPKB Kalibaru Manis).</div>
+        <div class="queue-item" style="display:block;line-height:1.55"><strong>Barang Boleh Melintas (Wajib Surat Muatan / <a href="https://emanifest-hubdat.kemenhub.go.id" target="_blank" rel="noopener">SUMBA</a> + Bebas ODOL):</strong><br/><span class="text-muted">${EXEMPT_GOODS_15.join(' • ')}</span></div>
       </div>
     </section>
   `;
