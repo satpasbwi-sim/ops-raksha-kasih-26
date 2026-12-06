@@ -1,0 +1,14 @@
+# Reference PDFs (large binary files kept locally, excluded from Git)
+*.pdf
+
+# Firebase & local dev artifacts
+.firebase/
+.firebaserc
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+node_modules/
+.env
+.env.local
+.DS_Store
+Thumbs.db

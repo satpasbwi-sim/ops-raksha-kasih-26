@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1f44"/>
+      <stop offset="100%" stop-color="#0f3460"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <!-- Outer Shield -->
+  <path d="M256 64 L416 124 V246 C416 346 344 416 256 448 C168 416 96 346 96 246 V124 Z"
+        fill="#102a5c" stroke="url(#gold)" stroke-width="18" stroke-linejoin="round"/>
+  <!-- Inner Highway / Ferry Lines -->
+  <path d="M256 112 L374 156 V244 C374 320 318 376 256 402 C194 376 138 320 138 244 V156 Z"
+        fill="none" stroke="#38bdf8" stroke-width="6" stroke-opacity="0.45"/>
+  <!-- Stylized Road + 5 Buffer Nodes -->
+  <path d="M214 344 L240 198 H272 L298 344 Z" fill="#1e3a8a" stroke="#93c5fd" stroke-width="6"/>
+  <line x1="256" y1="210" x2="256" y2="238" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+  <line x1="256" y1="258" x2="256" y2="288" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+  <line x1="256" y1="308" x2="256" y2="334" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+  <!-- 5 Buffer Zone Status Dots -->
+  <circle cx="176" cy="212" r="14" fill="#22c55e" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="176" cy="264" r="14" fill="#fbbf24" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="336" cy="212" r="14" fill="#38bdf8" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="336" cy="264" r="14" fill="#22c55e" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="256" cy="158" r="18" fill="url(#gold)" stroke="#ffffff" stroke-width="4"/>
+  <!-- RK26 Badge -->
+  <rect x="172" y="346" width="168" height="44" rx="12" fill="url(#gold)"/>
+  <text x="256" y="376" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="26" fill="#0b1f44" text-anchor="middle" letter-spacing="1.5">RK '26</text>
+</svg>

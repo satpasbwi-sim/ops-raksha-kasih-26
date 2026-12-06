@@ -1,0 +1,509 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — "Pantau Raksha Kasih '26"
+// Satlantas Polresta Banyuwangi Field-Operations PWA
+// ===============================================================
+//
+// Authentication Model:
+//   - Every active officer client authenticates via Firebase Auth
+//     (Anonymous Auth or Email/Password), ensuring request.auth != null.
+//   - Elevated admin privileges are granted ONLY via Firebase Auth Custom
+//     Claims (request.auth.token.admin == true), never client-written data.
+//   - No user PII (email, phone, address) is stored in these operational
+//     collections.
+//   - Collaborative field workflow: authenticated officers at any pos
+//     (HRM, SRT, PSR, BLS, GWD, Posko Terpadu) can read operational state
+//     and collaboratively update active queue entries, dispatch waves,
+//     early warnings, and shared operational state, while immutable audit
+//     fields and document deletion ownership remain strictly enforced.
+//
+// Collection: ops_state
+// Document ID: 'current' ONLY (all other docIds denied)
+// Fields:
+//   - portStatus: string (required, enum: HIJAU | KUNING | MERAH)
+//   - weatherAlert: bool (required)
+//   - weatherChecklist: map (required, keys subset of [closeTicket,
+//       activateUppkb, ringRoad, timUrai], all values bool)
+//   - lastDockConfirmAt: int|float (required, >= 0, epoch ms)
+//   - lastDockConfirmBy: string (required, 0..80 chars)
+//   - lastDockNote: string (required, 0..200 chars)
+//   - nextSeq: int (required, 1..1000000)
+//   - activeVessels: int (required, 0..100)
+//   - activeDocks: int (required, 0..20)
+//   - params: map (required, keys subset of [agingCapMin, fullThresholdPct,
+//       warnThresholdPct, dripReleaseMin, sembakoQuotaPct, capacities]):
+//       - agingCapMin: int|float (optional, 30..720)
+//       - fullThresholdPct: int|float (optional, 50..100)
+//       - warnThresholdPct: int|float (optional, 30..95)
+//       - dripReleaseMin: int|float (optional, 5..120)
+//       - sembakoQuotaPct: int|float (optional, 0..100)
+//       - capacities: map (required, exact keys [BLS, PSR, SRT, HRM, GWD],
+//           all int 10..2000)
+//   - updatedAt: int|float (required, >= 0, epoch ms)
+//   - updatedBy: string (required, 0..80 chars)
+//
+// Collection: queue_entries
+// Document ID: {entryId}
+// Fields:
+//   - seq: int (required, immutable, 1..1000000)
+//   - cardCode: string (required, immutable, 2..24 chars)
+//   - bz: string (required, enum: HRM | SRT | PSR | BLS | GWD)
+//   - originBz: string (required, immutable, enum: HRM | SRT | PSR | BLS | GWD)
+//   - cardType: string (required, enum: HIJAU | REGULER | PENUMPANG | TAHAN)
+//   - category: string (required, 1..60 chars)
+//   - golongan: string (required, 0..24 chars)
+//   - direction: string (required, enum: UTARA | SELATAN | LOKAL)
+//   - lintasan: string (required, enum: KETAPANG | JANGKAR | TANJUNG_WANGI | LOMBOK)
+//   - plateInfo: string (required, 0..100 chars)
+//   - units: int (required, 1..500)
+//   - status: string (required, enum: ANTRE | SIAGA_JALAN | BERANGKAT | DITAHAN | DIALIHKAN)
+//   - enteredAt: int|float (required, immutable, > 0, epoch ms)
+//   - updatedAt: int|float (required, > 0, epoch ms)
+//   - departedAt: null|int|float (optional/nullable, >= 0 if number, epoch ms)
+//   - preCallWave: string (required, 0..60 chars)
+//   - note: string (required, 0..300 chars)
+//   - officerPos: string (required, 0..40 chars)
+//   - createdByUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//   - skbChecks: map (required, keys subset of [suratMuatan, bebasOdol,
+//       tiketFerizy, spotCheckBak, evUnder50], all values bool)
+//
+// Collection: dispatch_waves
+// Document ID: {waveId}
+// Fields:
+//   - waveCode: string (required, 1..40 chars)
+//   - type: string (required, enum: DERMAGA | ESTAFET | DRIP_RELEASE | MOBIL_KECIL)
+//   - fromBz: string (required, enum: HRM | SRT | PSR | BLS | GWD)
+//   - toTarget: string (required, 1..60 chars)
+//   - regularUnits: int (required, 0..500)
+//   - priorityUnits: int (required, 0..500)
+//   - totalUnits: int (required, 1..500)
+//   - shipInfo: string (required, 0..100 chars)
+//   - status: string (required, enum: TERJADWAL | SIAGA_JALAN | SELESAI)
+//   - preCallAt: int|float (required, >= 0, epoch ms)
+//   - releaseAt: int|float (required, >= 0, epoch ms)
+//   - note: string (required, 0..300 chars)
+//   - createdByUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//   - createdAt: int|float (required, immutable, >= 0, epoch ms)
+//
+// Collection: early_warnings
+// Document ID: {warnId}
+// Fields:
+//   - source: string (required, enum: TOL_BESUKI | SITUBONDO | JEMBER | KALIBARU | PROBOLINGGO)
+//   - sourceLabel: string (required, 1..80 chars)
+//   - estVehicles: int (required, 1..2000)
+//   - vehicleType: string (required, 0..60 chars)
+//   - etaMinutes: int (required, 30..360)
+//   - reportedAt: int|float (required, immutable, >= 0, epoch ms)
+//   - etaAt: int|float (required, >= 0, epoch ms)
+//   - status: string (required, enum: AKTIF | TIBA | SELESAI)
+//   - note: string (required, 0..300 chars)
+//   - reportedBy: string (required, 0..80 chars)
+//   - createdByUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller holds the trusted admin custom claim
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
+    }
+
+    // Check if the caller's UID matches a specific userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the caller created the existing document
+    function isDocOwner() {
+      return isAuthenticated() &&
+        'createdByUid' in resource.data &&
+        resource.data.createdByUid == request.auth.uid;
+    }
+
+    // Verify createdByUid matches the authenticated caller on create
+    function uidUnchanged() {
+      return isAuthenticated() &&
+        'createdByUid' in request.resource.data &&
+        request.resource.data.createdByUid is string &&
+        request.resource.data.createdByUid == request.auth.uid;
+    }
+
+    // Verify createdByUid has not been modified on update
+    function uidNotModified() {
+      return 'createdByUid' in request.resource.data &&
+        'createdByUid' in resource.data &&
+        request.resource.data.createdByUid == resource.data.createdByUid;
+    }
+
+    // Validate document contains only the allowed fields (blocks schema pollution)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate all required fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate immutable fields have not been added, removed, or modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Strict string type and min/max length validation (prevents DoS/1MB attacks)
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Strict integer range check
+    function isIntInRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    // Strict numeric (int or float) range check (rejects NaN and out-of-range values)
+    function isNumInRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // Non-negative numeric value (int or float >= 0; rejects NaN and negatives)
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    // Strictly positive numeric value (int or float > 0; rejects NaN, 0, negatives)
+    function isPositiveNumber(val) {
+      return (val is int || val is float) && val > 0;
+    }
+
+    // Validate optional boolean entry inside a map
+    function isOptionalBoolInMap(m, key) {
+      return !(key in m) || m[key] is bool;
+    }
+
+    // Validate optional numeric range entry inside a map
+    function isOptionalNumInRange(m, key, minVal, maxVal) {
+      return !(key in m) || isNumInRange(m[key], minVal, maxVal);
+    }
+
+    // Valid Buffer Zone codes for Ops Raksha Kasih '26
+    function isValidBz(val) {
+      return val in ['HRM', 'SRT', 'PSR', 'BLS', 'GWD'];
+    }
+
+    // ===============================================================
+    // Nested Map Validators
+    // ===============================================================
+
+    function isValidWeatherChecklist(m) {
+      return m is map &&
+        m.keys().hasOnly(['closeTicket', 'activateUppkb', 'ringRoad', 'timUrai']) &&
+        isOptionalBoolInMap(m, 'closeTicket') &&
+        isOptionalBoolInMap(m, 'activateUppkb') &&
+        isOptionalBoolInMap(m, 'ringRoad') &&
+        isOptionalBoolInMap(m, 'timUrai');
+    }
+
+    function isValidCapacities(c) {
+      return c is map &&
+        c.keys().hasOnly(['BLS', 'PSR', 'SRT', 'HRM', 'GWD']) &&
+        c.keys().hasAll(['BLS', 'PSR', 'SRT', 'HRM', 'GWD']) &&
+        isIntInRange(c.BLS, 10, 2000) &&
+        isIntInRange(c.PSR, 10, 2000) &&
+        isIntInRange(c.SRT, 10, 2000) &&
+        isIntInRange(c.HRM, 10, 2000) &&
+        isIntInRange(c.GWD, 10, 2000);
+    }
+
+    function isValidOpsParams(p) {
+      return p is map &&
+        p.keys().hasOnly([
+          'agingCapMin',
+          'fullThresholdPct',
+          'warnThresholdPct',
+          'dripReleaseMin',
+          'sembakoQuotaPct',
+          'capacities'
+        ]) &&
+        isOptionalNumInRange(p, 'agingCapMin', 30, 720) &&
+        isOptionalNumInRange(p, 'fullThresholdPct', 50, 100) &&
+        isOptionalNumInRange(p, 'warnThresholdPct', 30, 95) &&
+        isOptionalNumInRange(p, 'dripReleaseMin', 5, 120) &&
+        isOptionalNumInRange(p, 'sembakoQuotaPct', 0, 100) &&
+        'capacities' in p &&
+        isValidCapacities(p.capacities);
+    }
+
+    function isValidSkbChecks(m) {
+      return m is map &&
+        m.keys().hasOnly([
+          'suratMuatan',
+          'bebasOdol',
+          'tiketFerizy',
+          'spotCheckBak',
+          'evUnder50'
+        ]) &&
+        isOptionalBoolInMap(m, 'suratMuatan') &&
+        isOptionalBoolInMap(m, 'bebasOdol') &&
+        isOptionalBoolInMap(m, 'tiketFerizy') &&
+        isOptionalBoolInMap(m, 'spotCheckBak') &&
+        isOptionalBoolInMap(m, 'evUnder50');
+    }
+
+    // ===============================================================
+    // Domain Validators (Invoked on BOTH create and update)
+    // ===============================================================
+
+    function isValidOpsState(data) {
+      let allowedFields = [
+        'portStatus',
+        'weatherAlert',
+        'weatherChecklist',
+        'lastDockConfirmAt',
+        'lastDockConfirmBy',
+        'lastDockNote',
+        'nextSeq',
+        'activeVessels',
+        'activeDocks',
+        'params',
+        'updatedAt',
+        'updatedBy'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        data.portStatus in ['HIJAU', 'KUNING', 'MERAH'] &&
+        data.weatherAlert is bool &&
+        isValidWeatherChecklist(data.weatherChecklist) &&
+        isNonNegativeNumber(data.lastDockConfirmAt) &&
+        isBoundedString(data.lastDockConfirmBy, 0, 80) &&
+        isBoundedString(data.lastDockNote, 0, 200) &&
+        isIntInRange(data.nextSeq, 1, 1000000) &&
+        isIntInRange(data.activeVessels, 0, 100) &&
+        isIntInRange(data.activeDocks, 0, 20) &&
+        isValidOpsParams(data.params) &&
+        isNonNegativeNumber(data.updatedAt) &&
+        isBoundedString(data.updatedBy, 0, 80);
+    }
+
+    function isValidQueueEntry(data) {
+      let allowedFields = [
+        'seq',
+        'cardCode',
+        'bz',
+        'originBz',
+        'cardType',
+        'category',
+        'golongan',
+        'direction',
+        'lintasan',
+        'plateInfo',
+        'units',
+        'status',
+        'enteredAt',
+        'updatedAt',
+        'departedAt',
+        'preCallWave',
+        'note',
+        'officerPos',
+        'createdByUid',
+        'skbChecks'
+      ];
+      let requiredFields = [
+        'seq',
+        'cardCode',
+        'bz',
+        'originBz',
+        'cardType',
+        'category',
+        'golongan',
+        'direction',
+        'lintasan',
+        'plateInfo',
+        'units',
+        'status',
+        'enteredAt',
+        'updatedAt',
+        'preCallWave',
+        'note',
+        'officerPos',
+        'createdByUid',
+        'skbChecks'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(requiredFields) &&
+        isIntInRange(data.seq, 1, 1000000) &&
+        isBoundedString(data.cardCode, 2, 24) &&
+        isValidBz(data.bz) &&
+        isValidBz(data.originBz) &&
+        data.cardType in ['HIJAU', 'REGULER', 'PENUMPANG', 'TAHAN'] &&
+        isBoundedString(data.category, 1, 60) &&
+        isBoundedString(data.golongan, 0, 24) &&
+        data.direction in ['UTARA', 'SELATAN', 'LOKAL'] &&
+        data.lintasan in ['KETAPANG', 'JANGKAR', 'TANJUNG_WANGI', 'LOMBOK'] &&
+        isBoundedString(data.plateInfo, 0, 100) &&
+        isIntInRange(data.units, 1, 500) &&
+        data.status in ['ANTRE', 'SIAGA_JALAN', 'BERANGKAT', 'DITAHAN', 'DIALIHKAN'] &&
+        isPositiveNumber(data.enteredAt) &&
+        isPositiveNumber(data.updatedAt) &&
+        (!('departedAt' in data) || data.departedAt == null || isNonNegativeNumber(data.departedAt)) &&
+        isBoundedString(data.preCallWave, 0, 60) &&
+        isBoundedString(data.note, 0, 300) &&
+        isBoundedString(data.officerPos, 0, 40) &&
+        isBoundedString(data.createdByUid, 1, 128) &&
+        isValidSkbChecks(data.skbChecks);
+    }
+
+    function isValidDispatchWave(data) {
+      let allowedFields = [
+        'waveCode',
+        'type',
+        'fromBz',
+        'toTarget',
+        'regularUnits',
+        'priorityUnits',
+        'totalUnits',
+        'shipInfo',
+        'status',
+        'preCallAt',
+        'releaseAt',
+        'note',
+        'createdByUid',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isBoundedString(data.waveCode, 1, 40) &&
+        data.type in ['DERMAGA', 'ESTAFET', 'DRIP_RELEASE', 'MOBIL_KECIL'] &&
+        isValidBz(data.fromBz) &&
+        isBoundedString(data.toTarget, 1, 60) &&
+        isIntInRange(data.regularUnits, 0, 500) &&
+        isIntInRange(data.priorityUnits, 0, 500) &&
+        isIntInRange(data.totalUnits, 1, 500) &&
+        isBoundedString(data.shipInfo, 0, 100) &&
+        data.status in ['TERJADWAL', 'SIAGA_JALAN', 'SELESAI'] &&
+        isNonNegativeNumber(data.preCallAt) &&
+        isNonNegativeNumber(data.releaseAt) &&
+        isBoundedString(data.note, 0, 300) &&
+        isBoundedString(data.createdByUid, 1, 128) &&
+        isNonNegativeNumber(data.createdAt);
+    }
+
+    function isValidEarlyWarning(data) {
+      let allowedFields = [
+        'source',
+        'sourceLabel',
+        'estVehicles',
+        'vehicleType',
+        'etaMinutes',
+        'reportedAt',
+        'etaAt',
+        'status',
+        'note',
+        'reportedBy',
+        'createdByUid'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        data.source in ['TOL_BESUKI', 'SITUBONDO', 'JEMBER', 'KALIBARU', 'PROBOLINGGO'] &&
+        isBoundedString(data.sourceLabel, 1, 80) &&
+        isIntInRange(data.estVehicles, 1, 2000) &&
+        isBoundedString(data.vehicleType, 0, 60) &&
+        isIntInRange(data.etaMinutes, 30, 360) &&
+        isNonNegativeNumber(data.reportedAt) &&
+        isNonNegativeNumber(data.etaAt) &&
+        data.status in ['AKTIF', 'TIBA', 'SELESAI'] &&
+        isBoundedString(data.note, 0, 300) &&
+        isBoundedString(data.reportedBy, 0, 80) &&
+        isBoundedString(data.createdByUid, 1, 128);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Shared Operational State (singleton document: ops_state/current)
+    match /ops_state/{docId} {
+      allow read: if isAuthenticated() && docId == 'current';
+
+      allow create: if isAuthenticated() &&
+        docId == 'current' &&
+        isValidOpsState(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        docId == 'current' &&
+        isValidOpsState(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // 2. Buffer Zone Queue Entries
+    match /queue_entries/{entryId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidQueueEntry(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged([
+          'seq',
+          'cardCode',
+          'originBz',
+          'enteredAt',
+          'createdByUid'
+        ]) &&
+        isValidQueueEntry(request.resource.data);
+
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // 3. Dispatch & Relay Waves
+    match /dispatch_waves/{waveId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidDispatchWave(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['createdByUid', 'createdAt']) &&
+        isValidDispatchWave(request.resource.data);
+
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // 4. Upstream Early Warnings
+    match /early_warnings/{warnId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidEarlyWarning(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['createdByUid', 'reportedAt']) &&
+        isValidEarlyWarning(request.resource.data);
+
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    // 5. Default Deny Catch-All (blocks all undefined collections & subcollections)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

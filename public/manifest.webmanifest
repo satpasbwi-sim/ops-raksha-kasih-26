@@ -1,0 +1,56 @@
+{
+  "name": "Pantau Raksha Kasih '26 — 5 Buffer Zone Ketapang",
+  "short_name": "RakshaKasih26",
+  "description": "PWA Pengendalian Antrean Global 5 Buffer Zone, Kartu ASDP & 3 Lintasan Penyeberangan Nataru 2026/2027 — Satlantas Polresta Banyuwangi.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1528",
+  "theme_color": "#0b1f44",
+  "lang": "id-ID",
+  "categories": ["government", "productivity", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard Posko Terpadu",
+      "short_name": "Posko",
+      "description": "Pantau 5 Buffer Zone, Aging Cap, dan Dispatch Pre-Call T-20",
+      "url": "/?pos=POSKO",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Input Pos Hermanto (H)",
+      "short_name": "Pos H",
+      "description": "Pintu pemilahan Gol. VII-IX & Kartu Hijau",
+      "url": "/?pos=HRM",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Input Pos Bulusan (B)",
+      "short_name": "Pos B",
+      "description": "Buffer Zone urutan 1 siap muat ASDP Ketapang",
+      "url": "/?pos=BLS",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
