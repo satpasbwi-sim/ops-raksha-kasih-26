@@ -4,10 +4,11 @@
    ========================================================================== */
 
 import { DEFAULT_FIREBASE_CONFIG, DEFAULT_PARAMS, BUFFER_ZONES } from './config.js';
-import { buildCardCode, extractZoneId } from './utils.js';
+import { buildCardCode, extractZoneId, formatDateTimeWIB } from './utils.js';
 
 const STORAGE_STATE_KEY = 'rk26_local_state_v1';
 const STORAGE_FB_CFG_KEY = 'rk26_firebase_config_v1';
+const STORAGE_SHEETS_URL_KEY = 'rk26_sheets_webhook_v1';
 const CHANNEL_NAME = 'rk26_sync_channel';
 
 const FIREBASE_CDN = 'https://www.gstatic.com/firebasejs/10.14.1';
@@ -364,6 +365,7 @@ class OpsDataStore {
     this.unsubs = [];
     this.fb = null;
     this.channel = null;
+    this.undoStack = []; // Menyimpan riwayat aksi terakhir untuk 1-ketuk Undo instan
 
     if (typeof BroadcastChannel !== 'undefined') {
       this.channel = new BroadcastChannel(CHANNEL_NAME);
@@ -391,8 +393,117 @@ class OpsDataStore {
       connected: this.connected,
       online: navigator.onLine,
       uid: this.uid,
-      hasFirebaseConfig: Boolean(this.getSavedFirebaseConfig())
+      hasFirebaseConfig: Boolean(this.getSavedFirebaseConfig()),
+      sheetsWebhookUrl: this.getSheetsWebhookUrl(),
+      lastUndo: this.undoStack.length > 0 ? this.undoStack[this.undoStack.length - 1] : null
     };
+  }
+
+  getSheetsWebhookUrl() {
+    return localStorage.getItem(STORAGE_SHEETS_URL_KEY) || '';
+  }
+
+  saveSheetsWebhookUrl(url) {
+    const clean = String(url || '').trim();
+    if (!clean) localStorage.removeItem(STORAGE_SHEETS_URL_KEY);
+    else localStorage.setItem(STORAGE_SHEETS_URL_KEY, clean);
+    this._notify();
+  }
+
+  /**
+   * Kirim log transaksi ke Google Sheets secara non-blocking (fire-and-forget)
+   * sehingga TIDAK pernah memperlambat tombol HP anggota.
+   */
+  _sendToSheetsWebhook(actionType, record) {
+    const url = this.getSheetsWebhookUrl();
+    if (!url || !navigator.onLine) return;
+    const now = Date.now();
+    const d = new Date(now);
+    const hour = d.getHours();
+    const shift = (hour >= 7 && hour < 19) ? 'SIANG (07-19)' : 'MALAM (19-07)';
+    const dateStr = d.toISOString().slice(0, 10);
+
+    const payload = {
+      timestamp: formatDateTimeWIB(now),
+      date: dateStr,
+      shift,
+      action: actionType,
+      cardCode: record.cardCode || '-',
+      bz: record.bz || '-',
+      zone: extractZoneId(record, record.bz),
+      cardType: record.cardType || '-',
+      category: record.category || '-',
+      units: Number(record.units || 0),
+      status: record.status || '-',
+      target: record.target || '-',
+      officer: record.officerPos || '-',
+      note: record.note || ''
+    };
+
+    try {
+      fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch {
+      // Abaikan jika offline — operasional HP tetap lanjut
+    }
+  }
+
+  async syncAllActiveToSheets() {
+    const url = this.getSheetsWebhookUrl();
+    if (!url) throw new Error('URL Webhook Google Sheets belum diisi.');
+    const entries = this.state.entries || [];
+    for (const e of entries) {
+      this._sendToSheetsWebhook('SINKRON_SNAPSHOT', e);
+    }
+    return entries.length;
+  }
+
+  _pushUndo(item) {
+    this.undoStack.push(item);
+    if (this.undoStack.length > 10) this.undoStack.shift();
+  }
+
+  async undoLastAction() {
+    const last = this.undoStack.pop();
+    if (!last) return null;
+
+    if (last.type === 'ADD') {
+      await this.deleteQueueEntry(last.id, true);
+    } else if (last.type === 'DELETE' && last.snapshot) {
+      await this._restoreEntrySnapshot(last.snapshot);
+    } else if (last.type === 'MUTATE_BATCH') {
+      // Pulihkan snapshot lama & hapus pecahan baru (untuk Undo Keluar Acak / Estafet / Fisik)
+      for (const createdId of (last.createdIds || [])) {
+        await this.deleteQueueEntry(createdId, true);
+      }
+      for (const snap of (last.prevSnapshots || [])) {
+        await this._restoreEntrySnapshot(snap);
+      }
+    }
+    this._notify();
+    return last;
+  }
+
+  async _restoreEntrySnapshot(snap) {
+    const copy = { ...snap };
+    const id = copy.id;
+    delete copy.id;
+    // Optimistic local restore
+    const idx = this.state.entries.findIndex((e) => e.id === id);
+    if (idx >= 0) this.state.entries[idx] = { id, ...copy };
+    else this.state.entries.push({ id, ...copy });
+
+    if (this.mode === 'FIREBASE') {
+      this._notify();
+      const { db, fs } = this.fb;
+      fs.setDoc(fs.doc(db, 'queue_entries', id), copy).catch((e) => console.warn('Restore sync err:', e));
+    } else {
+      this._saveLocalState();
+    }
   }
 
   getSavedFirebaseConfig() {
@@ -579,29 +690,14 @@ class OpsDataStore {
     }
   }
 
-  async addQueueEntry(input, officerPos) {
+  async addQueueEntry(input, officerPos, options = {}) {
     const now = Date.now();
-    let seq = Number(this.state.ops.nextSeq || 1);
-
-    if (this.mode === 'FIREBASE') {
-      const { db, fs } = this.fb;
-      const opsRef = fs.doc(db, 'ops_state', 'current');
-      seq = await fs.runTransaction(db, async (tx) => {
-        const snap = await tx.get(opsRef);
-        const currentSeq = snap.exists() ? Number(snap.data().nextSeq || 1) : 1;
-        tx.update(opsRef, {
-          nextSeq: currentSeq + 1,
-          updatedAt: now,
-          updatedBy: String(officerPos).slice(0, 80)
-        });
-        return currentSeq;
-      });
-    } else {
-      this.state.ops.nextSeq = seq + 1;
-      this.state.ops.updatedAt = now;
-    }
+    const seq = Math.max(1, Number(this.state.ops.nextSeq || 1));
+    this.state.ops.nextSeq = seq + 1;
+    this.state.ops.updatedAt = now;
 
     const cardCode = buildCardCode(input.bz, seq, input.cardType);
+    const id = options.customId || `q-${now}-${Math.random().toString(36).slice(2, 7)}`;
     const payload = {
       seq,
       cardCode,
@@ -617,7 +713,7 @@ class OpsDataStore {
       status: input.status || 'ANTRE',
       enteredAt: now,
       updatedAt: now,
-      departedAt: input.status === 'DIALIHKAN' ? now : null,
+      departedAt: (input.status === 'DIALIHKAN' || input.status === 'BERANGKAT') ? now : null,
       preCallWave: '',
       note: String(input.note || '').slice(0, 300),
       officerPos: String(officerPos || input.bz).slice(0, 40),
@@ -625,27 +721,53 @@ class OpsDataStore {
       skbChecks: input.skbChecks || {}
     };
 
-    if (this.mode === 'FIREBASE') {
-      const { db, fs } = this.fb;
-      const docRef = await fs.addDoc(fs.collection(db, 'queue_entries'), payload);
-      return { id: docRef.id, seq, cardCode };
-    } else {
-      const id = `loc-${now}-${Math.random().toString(36).slice(2, 6)}`;
-      this.state.entries.push({ id, ...payload });
-      this._saveLocalState();
-      return { id, seq, cardCode };
+    // Optimistic UI: langsung tampil di layar (<10ms), sinkron Cloud di latar belakang (100% offline-safe!)
+    this.state.entries.push({ id, ...payload });
+    if (!options.skipUndo) {
+      this._pushUndo({ type: 'ADD', id, label: `Masuk +${payload.units} (${cardCode})` });
     }
+
+    if (this.mode === 'FIREBASE') {
+      this._notify();
+      const { db, fs } = this.fb;
+      fs.setDoc(fs.doc(db, 'queue_entries', id), payload).catch((e) => console.warn('Add sync err:', e));
+      fs.updateDoc(fs.doc(db, 'ops_state', 'current'), {
+        nextSeq: fs.increment(1),
+        updatedAt: now,
+        updatedBy: String(officerPos || input.bz).slice(0, 80)
+      }).catch(() => {});
+    } else {
+      this._saveLocalState();
+    }
+
+    if (!options.skipWebhook) {
+      this._sendToSheetsWebhook(payload.status === 'DITAHAN' ? 'TAHAN_SKB' : 'MASUK', payload);
+    }
+    return { id, seq, cardCode };
   }
 
-  async deleteQueueEntry(id) {
-    if (!id) return;
+  async deleteQueueEntry(id, skipUndo = false) {
+    if (!id) return null;
+    const existing = this.state.entries.find((e) => e.id === id);
+    if (!existing) return null;
+
+    if (!skipUndo) {
+      this._pushUndo({ type: 'DELETE', id, snapshot: structuredClone(existing), label: `Hapus ${existing.cardCode} (${existing.units} unit)` });
+    }
+
+    // Optimistic instant delete
+    this.state.entries = this.state.entries.filter((e) => e.id !== id);
     if (this.mode === 'FIREBASE') {
+      this._notify();
       const { db, fs } = this.fb;
-      await fs.deleteDoc(fs.doc(db, 'queue_entries', id));
+      fs.deleteDoc(fs.doc(db, 'queue_entries', id)).catch((e) => console.warn('Delete sync err:', e));
     } else {
-      this.state.entries = this.state.entries.filter((e) => e.id !== id);
       this._saveLocalState();
     }
+    if (!skipUndo) {
+      this._sendToSheetsWebhook('HAPUS', existing);
+    }
+    return existing;
   }
 
   /**
@@ -686,27 +808,26 @@ class OpsDataStore {
     }
 
     let movedTotal = 0;
-    const now = Date.now();
+    const prevSnapshots = [];
+    const createdIds = [];
 
     for (const entry of candidates) {
       if (remaining <= 0) break;
       const avail = Number(entry.units || 0);
       if (avail <= 0) continue;
 
+      prevSnapshots.push(structuredClone(entry));
       if (avail <= remaining) {
-        // Move entire batch
-        await this.relayEntryToNextBz(entry, officerName);
+        await this.relayEntryToNextBz(entry, officerName, { skipUndo: true, skipWebhook: true });
         movedTotal += avail;
         remaining -= avail;
       } else {
-        // Partial split: reduce current entry (keeping original enteredAt) & record relayed portion
         const leftUnits = avail - remaining;
         await this.updateQueueEntry(entry.id, {
           units: leftUnits,
           note: `${entry.note ? entry.note + ' | ' : ''}Lepas sebagian ${remaining} unit (${officerName})`.slice(0, 300)
         });
 
-        // Create downstream / departed portion record
         const targetBz = bzInfo.nextBz === 'ASDP' ? bzCode : bzInfo.nextBz;
         const targetStatus = bzInfo.nextBz === 'ASDP' ? 'BERANGKAT' : 'ANTRE';
         const nextZoneTag = targetBz === 'PSR'
@@ -714,7 +835,7 @@ class OpsDataStore {
           : targetBz === 'BLS'
             ? 'ZONA 1'
             : (entry.golongan || 'Gol. VII');
-        await this.addQueueEntry({
+        const created = await this.addQueueEntry({
           bz: targetBz,
           cardType: entry.cardType,
           category: entry.category,
@@ -728,19 +849,33 @@ class OpsDataStore {
             ? `Masuk Pelabuhan ASDP dari ${bzInfo.shortName} (Lepas sebagian ${entry.cardCode})`
             : `Estafet parsial dari ${bzInfo.shortName} (${entry.cardCode})`,
           skbChecks: entry.skbChecks || {}
-        }, officerName);
+        }, officerName, { skipUndo: true, skipWebhook: true });
 
-        // Ensure departedAt is set if ASDP
-        if (targetStatus === 'BERANGKAT') {
-          const newest = this.state.entries[this.state.entries.length - 1];
-          if (newest && !newest.departedAt) {
-            await this.updateQueueEntry(newest.id, { departedAt: now });
-          }
-        }
-
+        createdIds.push(created.id);
         movedTotal += remaining;
         remaining = 0;
       }
+    }
+
+    if (movedTotal > 0) {
+      const destLabel = bzInfo.nextBz === 'ASDP' ? 'ASDP' : BUFFER_ZONES[bzInfo.nextBz].shortName;
+      this._pushUndo({
+        type: 'MUTATE_BATCH',
+        prevSnapshots,
+        createdIds,
+        label: `Keluar -${movedTotal} → ${destLabel}`
+      });
+      this._sendToSheetsWebhook(bzInfo.nextBz === 'ASDP' ? 'MASUK_KAPAL' : 'KELUAR_FIFO', {
+        cardCode: `${bzInfo.cardPrefix}-FIFO`,
+        bz: bzCode,
+        cardType: cardTypeFilter === 'ANY' ? 'REGULER' : cardTypeFilter,
+        category: `Keluar FIFO (${cardTypeFilter})`,
+        units: movedTotal,
+        status: bzInfo.nextBz === 'ASDP' ? 'BERANGKAT' : 'ESTAFET',
+        target: destLabel,
+        officerPos: officerName
+      });
+      this._notify();
     }
 
     return { movedTotal, nextBz: bzInfo.nextBz };
@@ -794,25 +929,35 @@ class OpsDataStore {
     };
     delete updated.id;
 
+    // Optimistic instant update
+    const idx = this.state.entries.findIndex((e) => e.id === id);
+    this.state.entries[idx] = { id, ...updated };
+
     if (this.mode === 'FIREBASE') {
+      this._notify();
       const { db, fs } = this.fb;
-      await fs.setDoc(fs.doc(db, 'queue_entries', id), updated);
+      fs.setDoc(fs.doc(db, 'queue_entries', id), updated).catch((e) => console.warn('Update sync err:', e));
     } else {
-      const idx = this.state.entries.findIndex((e) => e.id === id);
-      this.state.entries[idx] = { id, ...updated };
       this._saveLocalState();
     }
   }
 
-  async relayEntryToNextBz(entry, officerPos) {
+  async relayEntryToNextBz(entry, officerPos, options = {}) {
     const bzInfo = BUFFER_ZONES[entry.bz];
     if (!bzInfo) return;
+    const prevSnap = structuredClone(entry);
     if (bzInfo.nextBz === 'ASDP') {
       await this.updateQueueEntry(entry.id, {
         status: 'BERANGKAT',
         departedAt: Date.now(),
         note: `${entry.note ? entry.note + ' | ' : ''}Masuk Pelabuhan ASDP dari ${bzInfo.shortName} (${officerPos})`.slice(0, 300)
       });
+      if (!options.skipUndo) {
+        this._pushUndo({ type: 'MUTATE_BATCH', prevSnapshots: [prevSnap], createdIds: [], label: `Masuk ASDP ${entry.cardCode} (${entry.units})` });
+      }
+      if (!options.skipWebhook) {
+        this._sendToSheetsWebhook('MASUK_KAPAL', { ...entry, status: 'BERANGKAT', target: 'ASDP KETAPANG' });
+      }
       return 'ASDP';
     } else {
       const nextInfo = BUFFER_ZONES[bzInfo.nextBz];
@@ -822,6 +967,12 @@ class OpsDataStore {
         preCallWave: '',
         note: `${entry.note ? entry.note + ' | ' : ''}Estafet dari ${bzInfo.shortName} → ${nextInfo.shortName}`.slice(0, 300)
       });
+      if (!options.skipUndo) {
+        this._pushUndo({ type: 'MUTATE_BATCH', prevSnapshots: [prevSnap], createdIds: [], label: `Estafet ${entry.cardCode} → ${nextInfo.shortName}` });
+      }
+      if (!options.skipWebhook) {
+        this._sendToSheetsWebhook('ESTAFET', { ...entry, target: nextInfo.shortName });
+      }
       return bzInfo.nextBz;
     }
   }

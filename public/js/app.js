@@ -81,21 +81,21 @@ function setDefaultKindForRole(role) {
   ui.selectedZone = zones[0]?.id || 'ZONA 1';
 }
 
-function showToast(msg, type = 'info', undoEntryId = null) {
+function showToast(msg, type = 'info', showUndoBtn = false) {
   const container = document.getElementById('toast-container');
   if (!container) return;
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.innerHTML = `
     <span>${escapeHtml(msg)}</span>
-    ${undoEntryId ? `<button class="btn btn-sm btn-gold" data-action="undo-entry" data-id="${undoEntryId}" style="min-height:32px;padding:4px 10px">Batalkan</button>` : ''}
+    ${showUndoBtn ? `<button class="btn btn-sm btn-gold" data-action="undo-last" style="min-height:32px;padding:4px 10px">↩ Batalkan</button>` : ''}
   `;
   container.appendChild(el);
   setTimeout(() => {
     el.style.opacity = '0';
-    el.style.transition = 'opacity 0.25s';
-    setTimeout(() => el.remove(), 260);
-  }, undoEntryId ? 6500 : 3500);
+    el.style.transition = 'opacity 0.2s';
+    setTimeout(() => el.remove(), 220);
+  }, showUndoBtn ? 5500 : 2800);
 }
 
 function openModal(title, bodyHtml) {
@@ -450,6 +450,12 @@ function renderFieldPosMainTab(role, state, metrics) {
           <button type="submit" class="btn btn-primary">✓ Sesuaikan</button>
         </form>
       `}
+
+      ${store.getStatus().lastUndo ? `
+        <button type="button" class="btn btn-sm btn-outline btn-block mt-12" data-action="undo-last">
+          ↩ Batalkan Terakhir: ${escapeHtml(store.getStatus().lastUndo.label)}
+        </button>
+      ` : ''}
     </section>
 
     <!-- KARTU 3: ANTREAN SIAP DILEPAS (1 KETUKAN!) -->
@@ -990,6 +996,26 @@ function renderAdminSettingsTab(state, status) {
         ` : ''}
       </section>
     </div>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">📊 Rekapitulasi Otomatis ke Google Sheets (Folder Ops Raksha Kasih '26)</h2>
+        <span class="pill pill-${status.sheetsWebhookUrl ? 'green' : 'gray'}">${status.sheetsWebhookUrl ? 'OTOMATIS AKTIF' : 'BELUM TERSAMBUNG'}</span>
+      </div>
+      <p class="text-sm text-muted mb-8">
+        Setiap tombol <strong>Masuk / Keluar / Estafet / Hapus</strong> di 5 posko otomatis terkirim ke Google Sheets <em>Rekapitulasi Otomatis PWA</em> di latar belakang tanpa memperlambat HP. Pasang kode dari file <code>scripts/google-sheets-webhook.gs</code> pada Apps Script Spreadsheet lalu tempel URL Web App-nya di bawah.
+      </p>
+      <form id="sheets-webhook-form">
+        <div class="field mb-8">
+          <label>URL Web App Google Apps Script</label>
+          <input type="url" id="sheets-webhook-url" class="input font-mono" style="font-size:12.5px" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(status.sheetsWebhookUrl || '')}" />
+        </div>
+        <div class="flex-gap">
+          <button type="submit" class="btn btn-green" style="flex:1">💾 Simpan URL Rekap Otomatis</button>
+          ${status.sheetsWebhookUrl ? `<button type="button" class="btn btn-primary" data-action="sync-now-sheets">📤 Kirim Semua Data Sekarang</button>` : ''}
+        </div>
+      </form>
+    </section>
   `;
 }
 
@@ -1147,8 +1173,8 @@ async function quickAddVehicles(role, units, plateInfo = '', extraChecks = {}) {
 
   playAlertBeep('info');
   const bzName = BUFFER_ZONES[bzCode]?.shortName || bzCode;
-  speakIndonesian(`Tercatat, ${units} ${kind === 'HIJAU' ? 'prioritas' : kind === 'TAHAN' ? 'ditahan' : 'unit'} masuk Pos ${bzName}.`, ui.voiceEnabled, [70]);
-  showToast(`✅ +${units} unit dicatat (${res.cardCode})`, 'success', res.id);
+  speakIndonesian(`Tercatat, ${units} ${kind === 'HIJAU' ? 'prioritas' : kind === 'TAHAN' ? 'ditahan' : 'unit'} masuk Pos ${bzName}.`, ui.voiceEnabled, [50]);
+  showToast(`✅ +${units} unit dicatat (${res.cardCode})`, 'success', true);
 }
 
 async function handleVoiceRecognition(role) {
@@ -1303,8 +1329,8 @@ document.addEventListener('click', async (ev) => {
       }
       const dest = res.nextBz === 'ASDP' ? 'Pelabuhan ASDP' : `Pos ${BUFFER_ZONES[res.nextBz].shortName}`;
       playAlertBeep('info');
-      speakIndonesian(`${res.movedTotal} unit dilepas menuju ${dest}.`, ui.voiceEnabled, [80, 50, 80]);
-      showToast(`➖ ${res.movedTotal} unit dilepas (FIFO) → ${dest}`, 'success');
+      speakIndonesian(`${res.movedTotal} unit dilepas menuju ${dest}.`, ui.voiceEnabled, [60, 40, 60]);
+      showToast(`➖ ${res.movedTotal} unit dilepas → ${dest}`, 'success', true);
       return;
     }
 
@@ -1408,9 +1434,26 @@ document.addEventListener('click', async (ev) => {
       return;
     }
 
-    if (action === 'undo-entry' || action === 'delete-entry') {
-      await store.deleteQueueEntry(btn.dataset.id);
-      showToast('↩ Data dibatalkan / dihapus.', 'info');
+    if (action === 'undo-last') {
+      const undone = await store.undoLastAction();
+      if (undone) {
+        playAlertBeep('info');
+        showToast(`↩ Dibatalkan: ${undone.label}`, 'info');
+      }
+      return;
+    }
+
+    if (action === 'delete-entry') {
+      const removed = await store.deleteQueueEntry(btn.dataset.id);
+      if (removed) {
+        showToast(`🗑 Dihapus: ${removed.cardCode} (${removed.units} unit)`, 'info', true);
+      }
+      return;
+    }
+
+    if (action === 'sync-now-sheets') {
+      const count = await store.syncAllActiveToSheets();
+      showToast(`📤 ${count} catatan dikirim ke Google Sheets Rekapitulasi!`, 'success');
       return;
     }
 
@@ -1516,10 +1559,11 @@ document.addEventListener('click', async (ev) => {
         appId: cfg.appId
       };
       const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(minimal))));
+      const sheetsUrl = store.getSheetsWebhookUrl();
       const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      const shareUrl = `${baseUrl}?fb=${encoded}`;
+      const shareUrl = `${baseUrl}?fb=${encoded}${sheetsUrl ? '&sheets=' + encodeURIComponent(sheetsUrl) : ''}`;
       await navigator.clipboard.writeText(shareUrl);
-      showToast('🔗 Link Auto-Konek tersalin! Bagikan ke grup WA 5 Posko.', 'success');
+      showToast('🔗 Link Auto-Konek (Firebase + Sheets) tersalin!', 'success');
       return;
     }
 
@@ -1591,6 +1635,13 @@ document.addEventListener('submit', async (ev) => {
       return;
     }
 
+    if (form.id === 'sheets-webhook-form') {
+      const urlVal = document.getElementById('sheets-webhook-url').value.trim();
+      store.saveSheetsWebhookUrl(urlVal);
+      showToast(urlVal ? '📊 Rekap Otomatis Google Sheets AKTIF!' : 'URL Rekap Sheets dikosongkan.', 'success');
+      return;
+    }
+
     if (form.id === 'firebase-config-form') {
       const raw = document.getElementById('fb-config-json').value.trim();
       const parsed = parseFirebaseConfigFlexible(raw);
@@ -1634,6 +1685,10 @@ async function bootstrap() {
   applyTheme(ui.theme);
 
   const qs = new URLSearchParams(window.location.search);
+  const sheetsParam = qs.get('sheets');
+  if (sheetsParam && sheetsParam.startsWith('https://script.google.com/')) {
+    store.saveSheetsWebhookUrl(sheetsParam);
+  }
   const fbParam = qs.get('fb');
   if (fbParam) {
     try {
