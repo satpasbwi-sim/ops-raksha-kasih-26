@@ -162,8 +162,8 @@ a:hover { text-decoration: underline; }
   color: #cbd8f0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 .topbar-actions {
@@ -188,12 +188,44 @@ a:hover { text-decoration: underline; }
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
 }
 .icon-btn:active { transform: scale(0.96); }
 .icon-btn.install-btn {
   background: var(--gold);
   color: #0b1f44;
   border-color: var(--gold);
+}
+@media (max-width: 520px) {
+  .topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .topbar-brand {
+    gap: 8px;
+  }
+  .topbar-brand img {
+    width: 34px;
+    height: 34px;
+  }
+  .topbar-title {
+    font-size: 14px;
+  }
+  .topbar-sub {
+    font-size: 11px;
+  }
+  .topbar-actions {
+    gap: 5px;
+  }
+  .icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .hide-xs {
+    display: none;
+  }
 }
 
 /* Status pill */
@@ -523,17 +555,56 @@ a:hover { text-decoration: underline; }
     gap: 5px;
   }
   .chip-row.cols-3.keep-row .chip-btn {
-    min-height: 44px;
+    min-height: 46px;
     padding: 6px 4px;
     font-size: 11.5px;
     flex-direction: column;
     white-space: nowrap;
   }
   .chip-btn {
-    min-height: 46px;
-    font-size: 13.5px;
-    flex-direction: row;
+    min-height: 52px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    flex-direction: column;
+    gap: 2px;
   }
+}
+
+/* Responsive Proportional Button Groups */
+.btn-group-responsive {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.btn-group-responsive .btn {
+  width: 100%;
+  min-height: 46px;
+}
+@media (min-width: 560px) {
+  .btn-group-responsive {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .btn-group-responsive .btn {
+    width: auto;
+    flex: 1 1 180px;
+  }
+  .btn-group-responsive .btn.btn-auto {
+    flex: 0 0 auto;
+  }
+}
+
+.quick-links-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.quick-links-3 .btn {
+  padding: 10px 6px;
+  font-size: clamp(11.5px, 3.1vw, 13.5px);
+  white-space: nowrap;
+  min-height: 46px;
 }
 .chip-btn.active {
   background: #2563eb;
@@ -836,12 +907,13 @@ tr:last-child td { border-bottom: none; }
 /* Voice HT Button */
 .voice-btn {
   width: 100%;
-  min-height: 54px;
+  min-height: 50px;
+  padding: 10px 12px;
   border-radius: 13px;
   border: 1.5px solid var(--blue-border);
   background: linear-gradient(135deg, #132c5c 0%, #1d4ed8 100%);
   color: #fff;
-  font-size: 14.5px;
+  font-size: clamp(12.5px, 3.4vw, 14.5px);
   font-weight: 800;
   cursor: pointer;
   display: flex;
@@ -850,6 +922,7 @@ tr:last-child td { border-bottom: none; }
   gap: 8px;
   margin-bottom: 12px;
   box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35);
+  white-space: nowrap;
 }
 .voice-btn:active { transform: scale(0.98); }
 .voice-btn.listening {

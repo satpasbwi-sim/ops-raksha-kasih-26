@@ -181,8 +181,8 @@ function renderTopbar(role, status) {
       <div class="topbar-actions">
         ${ui.deferredInstallPrompt ? `<button class="icon-btn install-btn" data-action="install-pwa">⬇ Pasang</button>` : ''}
         <button class="icon-btn" data-action="toggle-voice-audio" title="Suara Peringatan Otomatis">${ui.voiceEnabled ? '🔊' : '🔇'}</button>
-        <button class="icon-btn" data-action="toggle-theme">${ui.theme === 'dark' ? '☀️ Siang' : '🌙 Malam'}</button>
-        ${role ? `<button class="icon-btn" data-action="switch-role">⇄ Ganti Pos</button>` : ''}
+        <button class="icon-btn" data-action="toggle-theme" title="Ubah Tema Siang / Malam">${ui.theme === 'dark' ? '☀️<span class="hide-xs"> Siang</span>' : '🌙<span class="hide-xs"> Malam</span>'}</button>
+        ${role ? `<button class="icon-btn" data-action="switch-role">⇄ Ganti<span class="hide-xs"> Pos</span></button>` : ''}
       </div>
     </header>
   `;
@@ -344,8 +344,8 @@ function renderFieldPosMainTab(role, state, metrics) {
       <!-- Tombol Perintah Suara (Hands-Free Seperti HT) -->
       <button type="button" class="voice-btn ${ui.voiceListening ? 'listening' : ''}" data-action="start-voice">
         ${ui.voiceListening
-          ? '🔴 MENDENGARKAN... Ucapkan: "Masuk 10 prioritas" / "Keluar 5 reguler"'
-          : '🎙️ LAPOR SUARA (SEPERTI HT) — Ketuk & Ucapkan'}
+          ? '🔴 MENDENGARKAN... Ucapkan jumlah & jenis'
+          : '🎙️ LAPOR SUARA (HT) — Ketuk & Bicara'}
       </button>
       ${ui.lastVoiceHeard ? `
         <div class="text-sm text-muted mb-8" style="text-align:center">Terakhir terdengar: <em>"${escapeHtml(ui.lastVoiceHeard)}"</em></div>
@@ -787,10 +787,10 @@ function renderSimpleGuideTab() {
   return `
     <section class="card">
       <h2 class="card-title mb-8">📹 Akses Cepat Lapangan</h2>
-      <div class="flex-gap">
-        <a href="https://live.banyuwangikab.go.id" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1">📹 Buka CCTV</a>
-        <a href="tel:110" class="btn btn-red" style="flex:1">📞 Polri 110</a>
-        <a href="tel:191" class="btn btn-gold" style="flex:1">⚓ ASDP 191</a>
+      <div class="quick-links-3">
+        <a href="https://live.banyuwangikab.go.id" target="_blank" rel="noopener" class="btn btn-primary">📹 CCTV</a>
+        <a href="tel:110" class="btn btn-red">📞 Polri 110</a>
+        <a href="tel:191" class="btn btn-gold">⚓ ASDP 191</a>
       </div>
     </section>
 
@@ -880,7 +880,7 @@ function renderPoskoMainTab(state, metrics) {
           <button class="chip-btn ${ops.portStatus === 'MERAH' ? 'active-red' : ''}" data-action="set-port-status" data-val="MERAH"><span>🔴 MERAH</span><span style="font-size:11px;font-weight:600">Antre ≥2 km</span></button>
         </div>
         <button class="btn btn-sm btn-block ${ops.weatherAlert ? 'btn-red' : 'btn-outline'}" data-action="toggle-weather">
-          ⛈️ ${ops.weatherAlert ? 'Matikan Status Cuaca Buruk / Kapal Tunda' : 'Aktifkan Status Cuaca Buruk / Kapal Tunda'}
+          ⛈️ ${ops.weatherAlert ? 'Matikan Mode Cuaca Buruk' : 'Aktifkan Mode Cuaca Buruk'}
         </button>
       </section>
 
@@ -1052,14 +1052,14 @@ function renderAdminSettingsTab(state, status) {
             <label>Tempel Firebase Config (JS atau JSON)</label>
             <textarea id="fb-config-json" class="textarea font-mono" style="min-height:115px;font-size:12px" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'>${savedCfg ? escapeHtml(JSON.stringify(savedCfg, null, 2)) : ''}</textarea>
           </div>
-          <div class="flex-gap">
-            <button type="submit" class="btn btn-green" style="flex:1">🔌 Aktifkan Online</button>
-            ${savedCfg ? `<button type="button" class="btn btn-gold" style="flex:1" data-action="copy-autoconnect-link">🔗 Salin Link Auto-Konek (WA)</button>` : ''}
-            ${savedCfg ? `<button type="button" class="btn btn-outline" data-action="disconnect-fb">Putuskan</button>` : ''}
+          <div class="btn-group-responsive">
+            <button type="submit" class="btn btn-green">🔌 Aktifkan Online</button>
+            ${savedCfg ? `<button type="button" class="btn btn-gold" data-action="copy-autoconnect-link">🔗 Salin Link Auto-Konek (WA)</button>` : ''}
+            ${savedCfg ? `<button type="button" class="btn btn-outline btn-auto" data-action="disconnect-fb">Putuskan Koneksi</button>` : ''}
           </div>
         </form>
         ${status.mode === 'LOCAL' ? `
-          <div class="flex-gap mt-12">
+          <div class="btn-group-responsive mt-12">
             <button class="btn btn-sm btn-outline" data-action="reset-demo-seed">🔄 Isi Data Contoh</button>
             <button class="btn btn-sm btn-red" data-action="reset-demo-empty">🧹 Kosongkan Semua Data</button>
           </div>
@@ -1069,7 +1069,7 @@ function renderAdminSettingsTab(state, status) {
 
     <section class="card">
       <div class="card-header">
-        <h2 class="card-title">📊 Rekapitulasi Otomatis ke Google Sheets (Folder Ops Raksha Kasih '26)</h2>
+        <h2 class="card-title">📊 Rekapitulasi Otomatis Google Sheets</h2>
         <span class="pill pill-${status.sheetsWebhookUrl ? 'green' : 'gray'}">${status.sheetsWebhookUrl ? 'OTOMATIS AKTIF' : 'BELUM TERSAMBUNG'}</span>
       </div>
       <p class="text-sm text-muted mb-8">
@@ -1080,8 +1080,8 @@ function renderAdminSettingsTab(state, status) {
           <label>URL Web App Google Apps Script</label>
           <input type="url" id="sheets-webhook-url" class="input font-mono" style="font-size:12.5px" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHtml(status.sheetsWebhookUrl || '')}" />
         </div>
-        <div class="flex-gap">
-          <button type="submit" class="btn btn-green" style="flex:1">💾 Simpan URL Rekap Otomatis</button>
+        <div class="btn-group-responsive">
+          <button type="submit" class="btn btn-green">💾 Simpan URL Rekap Otomatis</button>
           ${status.sheetsWebhookUrl ? `<button type="button" class="btn btn-primary" data-action="sync-now-sheets">📤 Kirim Semua Data Sekarang</button>` : ''}
         </div>
       </form>
