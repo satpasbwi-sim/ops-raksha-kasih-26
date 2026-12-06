@@ -6,7 +6,6 @@
 import {
   BUFFER_ZONES,
   BZ_ORDER,
-  LINTASAN_LIST,
   EXEMPT_GOODS_15
 } from './config.js';
 import {
@@ -593,8 +592,8 @@ function renderCorridorMapCard(state, metrics, allowExitToggle = false) {
           <div class="card-sub">Alur Truk: Hermanto → Sritanjung → Pusri → Bulusan → ASDP • Alur R4: GWD → ASDP.</div>
         </div>
         ${allowExitToggle ? `
-          <button class="btn btn-sm ${exitGateClosed ? 'btn-red' : 'btn-outline'}" data-action="toggle-asdp-exit">
-            🚦 ${exitGateClosed ? 'Buka Arus (Keluar ASDP Selesai)' : 'Tutup Sementara: Keluar Kapal ASDP'}
+          <button class="btn btn-sm ${exitGateClosed ? 'btn-red' : 'btn-outline'} btn-mobile-full" style="font-size:clamp(12px,3.2vw,13.5px);white-space:nowrap" data-action="toggle-asdp-exit">
+            ${exitGateClosed ? '✅ Buka Arus Keluar ASDP' : '🚦 Tutup Sementara Keluar ASDP'}
           </button>
         ` : ''}
       </div>
@@ -871,7 +870,7 @@ function renderPoskoMainTab(state, metrics) {
           <h2 class="card-title">🚦 Status Pelabuhan & Laporan</h2>
           <div class="report-btn-row">
             <button class="btn btn-sm btn-green" data-action="open-wa-modal">📲 Laporan WA</button>
-            <button class="btn btn-sm btn-outline" data-action="export-csv">📥 Excel/CSV</button>
+            <button class="btn btn-sm btn-primary" data-action="export-csv">📥 Excel/CSV</button>
           </div>
         </div>
         <div class="chip-row cols-3 keep-row mb-8">
@@ -968,35 +967,6 @@ function renderPoskoDispatchTab(state, metrics) {
           }).join('')}
         </div>
       `}
-    </section>
-  `;
-}
-
-function renderLintasanTab(metrics) {
-  return `
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">🗺️ Pembagian 3 Lintasan Jawa–Bali (SKB Final)</h2>
-          <div class="card-sub">Pembagian truk Gol. Vb & VIb berdasarkan <strong>arah kedatangan</strong> sesuai SKB 24 Nov 2026.</div>
-        </div>
-      </div>
-      <div class="queue-list">
-        ${LINTASAN_LIST.map((l) => `
-          <div class="queue-item">
-            <div class="flex-between">
-              <strong>${escapeHtml(l.short)}</strong>
-              <span class="pill pill-blue">${metrics.lintasanTotals[l.id] || 0} unit</span>
-            </div>
-            <div class="text-sm text-muted">${escapeHtml(l.detail)}</div>
-          </div>
-        `).join('')}
-      </div>
-      <div class="banner banner-warn mt-12" style="margin-bottom:0">
-        <div class="banner-text">
-          <strong>Batas Pengalihan Truk Vb/VIb:</strong> Arah Jember → Tanjung Wangi s.d. <strong>30 Des (12.00 WIB)</strong> • Arah Situbondo → Jangkar s.d. <strong>31 Des (12.00 WIB)</strong>.
-        </div>
-      </div>
     </section>
   `;
 }
@@ -1118,7 +1088,6 @@ function renderBottomNav(role) {
     tabs = [
       { id: 'main', ico: '📊', label: 'Pantau 5 Pos' },
       { id: 'dispatch', ico: '📣', label: 'Panggil' },
-      { id: 'lintasan', ico: '🗺️', label: '3 Lintasan' },
       { id: 'admin', ico: '⚙️', label: 'Pengaturan' }
     ];
   } else if (role.isTimUrai) {
@@ -1179,7 +1148,6 @@ function render() {
   let bodyHtml = '';
   if (role.isPosko) {
     if (ui.tab === 'dispatch') bodyHtml = renderPoskoDispatchTab(state, metrics);
-    else if (ui.tab === 'lintasan') bodyHtml = renderLintasanTab(metrics);
     else if (ui.tab === 'admin') bodyHtml = renderAdminSettingsTab(state, status);
     else bodyHtml = renderPoskoMainTab(state, metrics);
   } else if (role.isTimUrai) {
