@@ -350,22 +350,7 @@ function createInitialSeedState() {
         createdAt: min(20)
       }
     ],
-    warnings: [
-      {
-        id: 'ew-1',
-        source: 'TOL_BESUKI',
-        sourceLabel: 'Exit Tol Fungsional SS Besuki / Paiton',
-        estVehicles: 45,
-        vehicleType: 'Konvoi Truk Logistik & Bus Wisata',
-        etaMinutes: 140,
-        reportedAt: min(25),
-        etaAt: now + 115 * 60000,
-        status: 'AKTIF',
-        note: 'Info Early Warning PJR Tol Probowangi — siapkan pengosongan Bulusan & pola TBB.',
-        reportedBy: 'Koordinasi Polres Situbondo / PJR',
-        createdByUid: 'local-demo'
-      }
-    ]
+    warnings: []
   };
 }
 

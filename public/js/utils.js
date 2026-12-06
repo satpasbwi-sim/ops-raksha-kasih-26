@@ -351,7 +351,6 @@ export function computeMetrics(state, now = Date.now()) {
 export function generateWaReport(state, metrics, now = Date.now()) {
   const phase = getOperationPhase(new Date(now));
   const ops = state.ops;
-  const activeWarnings = (state.warnings || []).filter((w) => w.status === 'AKTIF');
 
   const lines = [
     `*LAPORAN PANTAU ANTREAN GLOBAL 5 BUFFER ZONE*`,
@@ -393,14 +392,6 @@ export function generateWaReport(state, metrics, now = Date.now()) {
     `• T. Wangi–C. Bawang (Selatan): ${metrics.lintasanTotals.TANJUNG_WANGI || 0} unit`,
     `• Lintas Lombok/NTB: ${metrics.lintasanTotals.LOMBOK || 0} unit`
   );
-
-  if (activeWarnings.length > 0) {
-    lines.push(``, `*5. EARLY WARNING HULU (2–3 JAM)*`);
-    for (const w of activeWarnings) {
-      const rem = Math.max(0, Math.round((w.etaAt - now) / 60000));
-      lines.push(`🚨 ${w.sourceLabel}: ±${w.estVehicles} ${w.vehicleType} (Estimasi tiba ${rem} mnt lagi)`);
-    }
-  }
 
   lines.push(
     ``,

@@ -7,7 +7,6 @@ import {
   BUFFER_ZONES,
   BZ_ORDER,
   LINTASAN_LIST,
-  EARLY_WARNING_SOURCES,
   EXEMPT_GOODS_15,
   EMERGENCY_CONTACTS
 } from './config.js';
@@ -599,24 +598,12 @@ function renderSimpleGuideTab() {
 function renderPoskoMainTab(state, metrics) {
   const ops = state.ops;
   const phase = getOperationPhase();
-  const activeEw = (state.warnings || []).filter((w) => w.status === 'AKTIF');
-  const now = Date.now();
 
   return `
     <div class="banner banner-${phase.tone}">
-      <div><strong>${escapeHtml(phase.title)}</strong></div>
+      <div class="banner-text"><strong>${escapeHtml(phase.title)}</strong></div>
       <span class="pill pill-${ops.portStatus === 'MERAH' ? 'red' : ops.portStatus === 'KUNING' ? 'amber' : 'green'}">Pelabuhan: ${ops.portStatus}</span>
     </div>
-
-    ${activeEw.length > 0 ? `
-      <div class="banner banner-danger">
-        <div>
-          <strong>🚨 INFO ARUS DARI LUAR KOTA:</strong>
-          ${activeEw.map((w) => `<br/>• ${escapeHtml(w.sourceLabel)} (±${w.estVehicles} unit, tiba ${formatDuration(Math.max(0, Math.round((w.etaAt - now) / 60000)))} lagi)`).join('')}
-        </div>
-        <button class="btn btn-sm btn-gold" data-action="set-tab" data-tab="hulu">Lihat →</button>
-      </div>
-    ` : ''}
 
     <div class="kpi-grid">
       <div class="kpi-card">
@@ -741,64 +728,32 @@ function renderPoskoDispatchTab(state, metrics) {
   `;
 }
 
-function renderHuluTab(state, metrics) {
-  const now = Date.now();
-  const warnings = state.warnings || [];
+function renderLintasanTab(metrics) {
   return `
-    <div class="two-col-desktop">
-      <section class="card">
-        <h2 class="card-title mb-8">📡 Lapor Lonjakan Arus dari Luar Kota (2–3 Jam)</h2>
-        <form id="early-warning-form" class="mb-8">
-          <div class="form-grid mb-8">
-            <div class="field">
-              <label>Asal Laporan</label>
-              <select id="ew-source" class="select">
-                ${EARLY_WARNING_SOURCES.map((s) => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join('')}
-              </select>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🗺️ Pembagian 3 Lintasan Jawa–Bali (SKB Final)</h2>
+          <div class="card-sub">Pembagian truk Gol. Vb & VIb berdasarkan <strong>arah kedatangan</strong> sesuai SKB 24 Nov 2026.</div>
+        </div>
+      </div>
+      <div class="queue-list">
+        ${LINTASAN_LIST.map((l) => `
+          <div class="queue-item">
+            <div class="flex-between">
+              <strong>${escapeHtml(l.short)}</strong>
+              <span class="pill pill-blue">${metrics.lintasanTotals[l.id] || 0} unit</span>
             </div>
-            <div class="field">
-              <label>Perkiraan Jumlah Kendaraan</label>
-              <input type="number" id="ew-units" class="input" min="1" max="2000" value="35" required />
-            </div>
-            <div class="field">
-              <label>Estimasi Tiba di Ketapang (Menit)</label>
-              <input type="number" id="ew-eta" class="input" min="30" max="360" value="140" required />
-            </div>
+            <div class="text-sm text-muted">${escapeHtml(l.detail)}</div>
           </div>
-          <button type="submit" class="btn btn-red btn-block">🚨 Kirim Peringatan ke Posko Ketapang</button>
-        </form>
-
-        <div class="queue-list">
-          ${warnings.map((w) => {
-            const rem = Math.max(0, Math.round((w.etaAt - now) / 60000));
-            return `
-              <div class="queue-item ${w.status === 'AKTIF' ? 'aging-alert' : ''}">
-                <div class="flex-between">
-                  <strong>${escapeHtml(w.sourceLabel)} (±${w.estVehicles} unit)</strong>
-                  <span class="pill pill-${w.status === 'AKTIF' ? 'red' : 'green'}">${w.status === 'AKTIF' ? `Tiba ${formatDuration(rem)}` : 'SELESAI'}</span>
-                </div>
-                ${w.status === 'AKTIF' ? `<button class="btn btn-sm btn-green mt-8" data-action="finish-ew" data-id="${w.id}">✓ Sudah Tiba / Tertangani</button>` : ''}
-              </div>
-            `;
-          }).join('')}
+        `).join('')}
+      </div>
+      <div class="banner banner-warn mt-12" style="margin-bottom:0">
+        <div class="banner-text">
+          <strong>Batas Pengalihan Truk Vb/VIb:</strong> Arah Jember → Tanjung Wangi s.d. <strong>30 Des (12.00 WIB)</strong> • Arah Situbondo → Jangkar s.d. <strong>31 Des (12.00 WIB)</strong>.
         </div>
-      </section>
-
-      <section class="card">
-        <h2 class="card-title mb-8">🗺️ Pembagian 3 Lintasan Jawa–Bali (SKB)</h2>
-        <div class="queue-list">
-          ${LINTASAN_LIST.map((l) => `
-            <div class="queue-item">
-              <div class="flex-between">
-                <strong>${escapeHtml(l.short)}</strong>
-                <span class="pill pill-blue">${metrics.lintasanTotals[l.id] || 0} unit</span>
-              </div>
-              <div class="text-sm text-muted">${escapeHtml(l.detail)}</div>
-            </div>
-          `).join('')}
-        </div>
-      </section>
-    </div>
+      </div>
+    </section>
   `;
 }
 
@@ -887,7 +842,6 @@ function renderTimUraiSimpleTab(state, metrics) {
       </div>
     </section>
     ${renderAllPosSimpleTab(state, metrics)}
-    ${renderHuluTab(state, metrics)}
   `;
 }
 
@@ -900,7 +854,7 @@ function renderBottomNav(role) {
     tabs = [
       { id: 'main', ico: '📊', label: 'Pantau 5 Pos' },
       { id: 'dispatch', ico: '📣', label: 'Panggil' },
-      { id: 'hulu', ico: '📡', label: 'Info Hulu' },
+      { id: 'lintasan', ico: '🗺️', label: '3 Lintasan' },
       { id: 'admin', ico: '⚙️', label: 'Pengaturan' }
     ];
   } else if (role.isTimUrai) {
@@ -961,7 +915,7 @@ function render() {
   let bodyHtml = '';
   if (role.isPosko) {
     if (ui.tab === 'dispatch') bodyHtml = renderPoskoDispatchTab(state, metrics);
-    else if (ui.tab === 'hulu') bodyHtml = renderHuluTab(state, metrics);
+    else if (ui.tab === 'lintasan') bodyHtml = renderLintasanTab(metrics);
     else if (ui.tab === 'admin') bodyHtml = renderAdminSettingsTab(state, status);
     else bodyHtml = renderPoskoMainTab(state, metrics);
   } else if (role.isTimUrai) {
@@ -1336,12 +1290,6 @@ document.addEventListener('click', async (ev) => {
       return;
     }
 
-    if (action === 'finish-ew') {
-      await store.updateEarlyWarningStatus(btn.dataset.id, 'SELESAI');
-      showToast('✅ Info hulu ditandai selesai.', 'success');
-      return;
-    }
-
     if (action === 'copy-autoconnect-link') {
       const cfg = store.getSavedFirebaseConfig();
       if (!cfg) return;
@@ -1408,23 +1356,6 @@ document.addEventListener('submit', async (ev) => {
       }
       ui.adminUnlocked = true;
       render();
-      return;
-    }
-
-    if (form.id === 'early-warning-form') {
-      const sourceId = document.getElementById('ew-source').value;
-      const src = EARLY_WARNING_SOURCES.find((s) => s.id === sourceId);
-      await store.addEarlyWarning({
-        source: sourceId,
-        sourceLabel: src ? src.label : sourceId,
-        estVehicles: Number(document.getElementById('ew-units').value || 30),
-        vehicleType: 'Konvoi Truk & Bus',
-        etaMinutes: Number(document.getElementById('ew-eta').value || 140),
-        note: '',
-        reportedBy: getRole()?.name || 'Posko'
-      });
-      playAlertBeep('danger');
-      showToast('🚨 Info lonjakan arus luar kota terkirim ke Posko!', 'danger');
       return;
     }
 
