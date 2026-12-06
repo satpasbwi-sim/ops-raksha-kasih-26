@@ -720,9 +720,174 @@ tr:last-child td { border-bottom: none; }
   font-size: 13.5px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 .toast.success { border-color: #22c55e; }
 .toast.danger { border-color: #ef4444; background: #450a0a; }
+
+/* Field-First Big Tap Quick Pad */
+.quick-pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.quick-num-btn {
+  min-height: 62px;
+  border-radius: 14px;
+  border: 2px solid var(--gold);
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #0b1f44;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.quick-num-btn span {
+  font-size: 10.5px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.quick-num-btn:active { transform: scale(0.95); }
+.quick-num-btn.is-green {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border-color: #4ade80;
+  color: #fff;
+}
+.quick-num-btn.is-blue {
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  border-color: #93c5fd;
+  color: #fff;
+}
+.quick-num-btn.is-red {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #fca5a5;
+  color: #fff;
+}
+
+.big-stat-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.big-stat {
+  background: var(--bg-input);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+.big-stat.danger {
+  background: var(--red-bg);
+  border-color: var(--red);
+}
+.big-stat-num {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.big-stat-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.collapsible-toggle {
+  width: 100%;
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  margin-top: 10px;
+}
+
+.pos-list-simple {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pos-pick-btn {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.pos-pick-btn:hover { border-color: var(--gold); background: var(--bg-card-hover); }
+.pos-pick-btn:active { transform: scale(0.985); }
+.pos-pick-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.pos-letter {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 900;
+  flex-shrink: 0;
+  background: var(--blue-bg);
+  color: var(--accent);
+  border: 1.5px solid var(--blue-border);
+}
+.pos-letter.gold { background: var(--amber-bg); color: var(--gold); border-color: var(--amber-border); }
+.pos-letter.green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+.pos-letter.red { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+.pos-pick-name { font-size: 16.5px; font-weight: 900; line-height: 1.2; }
+.pos-pick-desc { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+.pos-pick-right { text-align: right; flex-shrink: 0; }
+.pos-pick-count { font-size: 16px; font-weight: 900; }
+
+.section-label {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  margin: 14px 0 8px 2px;
+}
+
+.helper-answer {
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14.5px;
+  font-weight: 800;
+  margin-top: 10px;
+}
+.helper-answer.green { background: var(--green-bg); border: 2px solid var(--green); }
+.helper-answer.amber { background: var(--amber-bg); border: 2px solid var(--amber); }
+.helper-answer.red { background: var(--red-bg); border: 2px solid var(--red); }
+
+@media (max-width: 420px) {
+  .quick-pad { gap: 6px; }
+  .quick-num-btn { font-size: 18px; min-height: 56px; }
+}
 
 /* Modal */
 .modal-backdrop {

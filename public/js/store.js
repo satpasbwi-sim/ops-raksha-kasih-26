@@ -642,12 +642,25 @@ class OpsDataStore {
 
     if (this.mode === 'FIREBASE') {
       const { db, fs } = this.fb;
-      await fs.addDoc(fs.collection(db, 'queue_entries'), payload);
+      const docRef = await fs.addDoc(fs.collection(db, 'queue_entries'), payload);
+      return { id: docRef.id, seq, cardCode };
     } else {
-      this.state.entries.push({ id: `loc-${now}-${Math.random().toString(36).slice(2, 6)}`, ...payload });
+      const id = `loc-${now}-${Math.random().toString(36).slice(2, 6)}`;
+      this.state.entries.push({ id, ...payload });
+      this._saveLocalState();
+      return { id, seq, cardCode };
+    }
+  }
+
+  async deleteQueueEntry(id) {
+    if (!id) return;
+    if (this.mode === 'FIREBASE') {
+      const { db, fs } = this.fb;
+      await fs.deleteDoc(fs.doc(db, 'queue_entries', id));
+    } else {
+      this.state.entries = this.state.entries.filter((e) => e.id !== id);
       this._saveLocalState();
     }
-    return { seq, cardCode };
   }
 
   async updateQueueEntry(id, patch) {
