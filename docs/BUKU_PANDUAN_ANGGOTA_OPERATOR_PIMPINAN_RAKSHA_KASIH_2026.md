@@ -31,15 +31,31 @@ Aplikasi ini sangat ringan (< 500 KB), gratis, tidak membutuhkan akun Google, da
 
 Saat membuka aplikasi, **langsung ketuk nama pos tempat Anda bertugas** (tidak perlu memasukkan PIN). Jika salah pilih pos, cukup ketuk **`⇄ Ganti Pos`** di pojok kanan atas.
 
-### Prinsip Kerja Utama di Semua Pos (Hanya 2 Gerakan!)
-1. **Ada Kendaraan MASUK Kantung Parkir:**
-   - **Ketukan 1:** Pilih jenis kendaraan (Prioritas / Reguler / Tahan / Mobil Pribadi).
-   - **Ketukan 2:** Ketuk tombol angka besar **`+1`**, **`+5`**, **`+10`**, **`+15`**, atau **`+25`** → **Langsung tersimpan!**
-   - *Salah pencet?* Langsung ketuk tombol **`Batalkan`** yang muncul di bagian atas layar.
-   - *Ingin tulis Nopol / catatan?* Buka lipatan **`▾ Tambah Nopol / Jumlah Lain / Ceklis`** (bersifat opsional agar tidak memperlambat kerja).
-2. **Ada Perintah HT / Layar Berkedip "📣 PERINTAH POSKO: LEPAS SEKARANG!":**
-   - Lihat daftar **Antrean Siap Dilepas** (sudah otomatis diurutkan dari yang paling lama menunggu).
-   - Ketuk 1 tombol hijau besar **`➡ GESER KE POS [BERIKUTNYA]`** atau **`🚢 MASUK PELABUHAN ASDP`**. Data langsung berpindah otomatis ke HP pos tujuan dan monitor Posko!
+### Prinsip Kerja Utama di Semua Pos (Fokus Jalan Raya & HT — Tidak Perlu Menatap HP!)
+
+Keselamatan dan pengaturan lalu lintas di badan jalan serta komunikasi **radio HT** tetap menjadi yang utama. Aplikasi dirancang dengan **4 cara pengoperasian fleksibel** sesuai kondisi kepadatan di lapangan:
+
+1. **Cara 1 — Lapor Suara (Seperti Berbicara di HT — Tanpa Menatap Layar!):**
+   - Ketuk tombol biru besar **`🎙️ LAPOR SUARA (SEPERTI HT)`** (dapat digunakan sambil tetap mengawasi jalan atau memakai *headset* satu telinga), lalu ucapkan kalimat pendek:
+     - *"Masuk sepuluh prioritas"* → otomatis mencatat **`+10 Prioritas`**.
+     - *"Masuk lima reguler"* → otomatis mencatat **`+5 Reguler`**.
+     - *"Tahan dua"* → otomatis mencatat **`+2 Tahan SKB`** (di Pos Hermanto).
+     - *"Keluar delapan reguler"* → otomatis memotong **`-8 Reguler`** (FIFO) dan memindahkan ke pos berikutnya.
+     - *"Setengah penuh"* / *"Tujuh puluh lima persen"* → otomatis menyesuaikan kondisi fisik kantung parkir.
+   - **Suara Balik Otomatis (`🔊`):** HP langsung membacakan konfirmasi suara (*"Tercatat, 10 prioritas masuk Pos Hermanto"*) dan otomatis **berbicara lantang + bergetar** setiap kali ada panggilan dari Posko Terpadu!
+2. **Cara 2 — Tab `➕ Masuk` (2 Ketukan saat Arus Acak):**
+   - Ketuk jenisnya (`Prioritas` / `Truk Reguler` / `Tahan SKB` atau `Mobil Pribadi` / `EV`), lalu ketuk **`+1`**, **`+5`**, **`+10`**, **`+15`**, atau **`+25`** → **Langsung tersimpan!**
+   - *Salah pencet?* Langsung ketuk tombol **`Batalkan`** di bagian atas layar.
+3. **Cara 3 — Tab `➖ Keluar Acak` (Jika Kendaraan Keluar Sebagian / Campuran):**
+   - Jika yang keluar gerbang hanya sebagian (misal keluar 7 truk saja dari 25 truk, atau campuran Prioritas & Reguler), ketuk tab **`➖ Keluar Acak`** → pilih jenis (`Campur / Semua`, `Prioritas`, atau `Reguler`) → ketuk **`-1 / -5 / -10 / -15 / -25`**.
+   - Aplikasi otomatis **memotong antrean terlama terlebih dahulu (FIFO)** dan memindahkan jumlah tersebut ke pos berikutnya atau ke hitungan **Masuk Pelabuhan ASDP**.
+4. **Cara 4 — Tab `⏱️ Isi Fisik (%)` (Saat Arus Sangat Padat — Cukup 15–30 Menit Sekali!):**
+   - Saat macet padat, anggota di jalan **tidak perlu menghitung kendaraan satu per satu**. Cukup lihat kondisi fisik area parkir setiap **15–30 menit sekali** (saat jeda lapor HT) lalu ketuk 1 tombol: **`0% Kosong`**, **`25% Sepi`**, **`50% Sedang`**, **`75% Padat`**, atau **`100% Penuh`** (atau ketik angka taksiran fisik).
+5. **Pola Pembagian Peran Regu (Paling Aman di Jalan Raya):**
+   - **Anggota 1 (Di Badan Jalan):** **100% fokus mengatur lalu lintas, pengamanan *crossing*, & pegang HT** — tidak perlu memegang HP sama sekali.
+   - **Anggota 2 (Di Posko / Gerbang — atau Operator Posko):** Mendengarkan laporan HT anggota jalan, lalu mengetuk tombol di PWA (atau menggunakan tombol `🎙️ Lapor Suara`).
+6. **Lepas 1 Rombongan Utuh (Saat Dipanggil Posko):**
+   - Pada daftar **Antrean Siap Dilepas**, ketuk 1 tombol hijau besar **`➡ GESER KE POS [BERIKUTNYA]`** atau **`🚢 MASUK PELABUHAN ASDP`**. Data langsung berpindah otomatis ke HP pos tujuan dan monitor Posko!
 
 ---
 
@@ -166,7 +182,7 @@ Operator Posko Terpadu membuka aplikasi di **laptop / monitor TV Posko** dan mem
 | :--- | :--- |
 | **1. Apakah aplikasi ini menggantikan radio HT?** | **Tidak, Komandan — ini kontrol ganda (*double check*) pendamping HT.** HT tetap saluran komando suara utama, sedangkan PWA memastikan jumlah unit, urutan kartu, dan lama tunggu terekam akurat sehingga tidak terjadi salah hitung atau pelabuhan kosong saat kantung parkir penuh. |
 | **2. Bagaimana jika sinyal HP di Wongsorejo / GWD / Hermanto lemah atau putus saat padat pemudik?** | Aplikasi dibangun dengan teknologi **Offline-First**. Anggota tetap bisa menekan tombol input seperti biasa tanpa error; data tersimpan aman di HP dan langsung tersinkronisasi otomatis ke Posko begitu sinyal masuk kembali. |
-| **3. Apakah anggota di lapangan tidak kerepotan menginput di tengah macet/hujan?** | Tampilannya sudah disederhanakan khusus lapangan (**2 ketukan selesai tanpa mengetik**): pilih jenis → ketuk tombol besar `+5/+10/+15/+25` unit. Ada mode **Layar Siang** untuk terik matahari dan tombol **Batalkan** jika salah tekan. |
+| **3. Apakah anggota di lapangan tidak kerepotan menatap HP di tengah macet/hujan?** | **Tidak, Komandan.** Anggota di badan jalan tetap **100% fokus mengatur lalu lintas & HT**. Aplikasi menyediakan **Lapor Suara Bahasa Indonesia (seperti HT)** dengan konfirmasi suara balik otomatis, tombol **Keluar Acak potong FIFO (`-1/-5/-10`)**, serta mode **Update Kondisi Fisik 1-Ketukan (`0%–100%`)** cukup 15–30 menit sekali saat macet padat — atau diinput rekan di posko berdasarkan laporan HT. |
 | **4. Bagaimana sistem mencegah protes/blokade sopir di Hermanto (7,1 km) karena merasa antre lebih lama dari Bulusan?** | Sistem memakai **1 Nomor Urut Global** lintas 5 pos dan alarm otomatis **Antre > 3 Jam**. Posko langsung memprioritaskan panggilan dari Hermanto saat mendekati 3 jam, dan anggota dapat menunjukkan transparansi antrean tersebut secara humanis kepada sopir. |
 | **5. Bagaimana antisipasi fase paling kritis 31 Des siang – 5 Jan saat pengalihan Tanjung Wangi & Jangkar berakhir?** | Aplikasi otomatis membaca kalender SKB 24 Nov 2026 dan menampilkan peringatan **Fase Kritis**, memantau lonjakan arus hulu 2–3 jam lebih awal dari Tol Besuki/Situbondo/Jember, serta membantu operator berkoordinasi dengan ASDP untuk pola TBB 24 jam dan skema tiket *cross boarding*. |
 | **6. Berapa biaya pengadaan aplikasi dan servernya?** | **Rp 0 (Gratis), Komandan.** Menggunakan GitHub Pages dan Firebase paket gratis (Spark Plan) dengan kapasitas 50.000 baca & 20.000 tulis per hari—jauh melampaui kebutuhan 66–100 personel selama 20 hari operasi. |

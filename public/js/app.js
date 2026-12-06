@@ -21,12 +21,15 @@ import {
   computeMetrics,
   generateWaReport,
   exportEntriesToCsv,
-  playAlertBeep
+  playAlertBeep,
+  speakIndonesian,
+  parseVoiceCommand
 } from './utils.js';
 import { store } from './store.js';
 
 const ROLE_STORAGE_KEY = 'rk26_active_role_v2';
 const THEME_STORAGE_KEY = 'rk26_theme_v1';
+const VOICE_STORAGE_KEY = 'rk26_voice_enabled_v1';
 
 const SIMPLE_ROLES = [
   { id: 'HRM', letter: 'H', name: 'Pos Hermanto', desc: 'Truk Besar (Pintu Pemilahan)', color: 'red', bz: 'HRM' },
@@ -42,6 +45,11 @@ const ui = {
   roleId: localStorage.getItem(ROLE_STORAGE_KEY) || null,
   tab: 'main',
   theme: localStorage.getItem(THEME_STORAGE_KEY) || 'dark',
+  voiceEnabled: localStorage.getItem(VOICE_STORAGE_KEY) !== 'false',
+  voiceListening: false,
+  lastVoiceHeard: '',
+  fieldMode: 'IN', // 'IN' | 'OUT' | 'PHYS'
+  outFilter: 'ANY', // 'ANY' | 'HIJAU' | 'REGULER' | 'PENUMPANG'
   deferredInstallPrompt: null,
   selectedKind: 'HIJAU', // 'HIJAU' | 'REGULER' | 'TAHAN' | 'PENUMPANG' | 'EV'
   showOptionalForm: false,
@@ -50,6 +58,8 @@ const ui = {
   lastPreCallCount: 0,
   adminUnlocked: false
 };
+
+let activeRecognition = null;
 
 /* ===================== HELPERS ===================== */
 
@@ -160,6 +170,7 @@ function renderTopbar(role, status) {
       </div>
       <div class="topbar-actions">
         ${ui.deferredInstallPrompt ? `<button class="icon-btn install-btn" data-action="install-pwa">⬇ Pasang</button>` : ''}
+        <button class="icon-btn" data-action="toggle-voice-audio" title="Suara Peringatan Otomatis">${ui.voiceEnabled ? '🔊' : '🔇'}</button>
         <button class="icon-btn" data-action="toggle-theme">${ui.theme === 'dark' ? '☀️ Siang' : '🌙 Malam'}</button>
         ${role ? `<button class="icon-btn" data-action="switch-role">⇄ Ganti Pos</button>` : ''}
       </div>
@@ -311,75 +322,140 @@ function renderFieldPosMainTab(role, state, metrics) {
       ` : ''}
     </section>
 
-    <!-- KARTU 2: CATAT MASUK (2 KETUKAN LANGSUNG SIMPAN!) -->
+    <!-- KARTU 2: OPERASI CEPAT POS (SUARA HT + MASUK / KELUAR ACAK / ISI FISIK %) -->
     <section class="card">
       <div class="card-header" style="margin-bottom:10px">
-        <h2 class="card-title">➕ Catat Kendaraan Masuk</h2>
-        <span class="text-sm text-muted">Pilih jenis → ketuk jumlah</span>
+        <h2 class="card-title">⚡ Operasi Cepat Pos</h2>
+        <span class="text-sm text-muted">Tanpa menatap layar / 2 ketukan</span>
       </div>
 
-      <!-- Langkah 1: Pilih Jenis -->
-      <div class="chip-row ${isHrm ? 'cols-3' : 'cols-2'} mb-8">
-        ${isGwd ? `
-          <button type="button" class="chip-btn ${ui.selectedKind === 'PENUMPANG' ? 'active' : ''}" data-action="pick-kind" data-val="PENUMPANG">
-            <span>🚗 Mobil Pribadi / Bus</span>
-          </button>
-          <button type="button" class="chip-btn ${ui.selectedKind === 'EV' ? 'active-green' : ''}" data-action="pick-kind" data-val="EV">
-            <span>⚡ Mobil Listrik (EV &lt;50%)</span>
-          </button>
-        ` : `
-          <button type="button" class="chip-btn ${ui.selectedKind === 'HIJAU' ? 'active-green' : ''}" data-action="pick-kind" data-val="HIJAU">
-            <span>🟢 Prioritas</span>
-            <span style="font-size:11px;font-weight:600;opacity:0.85">Sembako / BBM</span>
-          </button>
-          <button type="button" class="chip-btn ${ui.selectedKind === 'REGULER' ? 'active' : ''}" data-action="pick-kind" data-val="REGULER">
-            <span>🔵 Truk Reguler</span>
-            <span style="font-size:11px;font-weight:600;opacity:0.85">Muatan Umum</span>
-          </button>
-          ${isHrm ? `
-            <button type="button" class="chip-btn ${ui.selectedKind === 'TAHAN' ? 'active-red' : ''}" data-action="pick-kind" data-val="TAHAN">
-              <span>🛑 Tahan SKB</span>
-              <span style="font-size:11px;font-weight:600;opacity:0.85">Dilarang Melintas</span>
-            </button>
-          ` : ''}
-        `}
-      </div>
-
-      <!-- Langkah 2: Ketuk Angka -> Langsung Tersimpan! -->
-      <div class="quick-pad">
-        ${[1, 5, 10, 15, 25].map((n) => `
-          <button type="button" class="quick-num-btn ${padColorClass}" data-action="quick-add" data-units="${n}">
-            +${n}<span>unit</span>
-          </button>
-        `).join('')}
-      </div>
-
-      <!-- Opsi Tambahan Tertutup Rapi (Hanya dibuka jika perlu) -->
-      <button type="button" class="collapsible-toggle" data-action="toggle-optional">
-        ${ui.showOptionalForm ? '▴ Sembunyikan Nopol / Catatan' : '▾ Tambah Nopol / Jumlah Lain / Ceklis (Opsional)'}
+      <!-- Tombol Perintah Suara (Hands-Free Seperti HT) -->
+      <button type="button" class="voice-btn ${ui.voiceListening ? 'listening' : ''}" data-action="start-voice">
+        ${ui.voiceListening
+          ? '🔴 MENDENGARKAN... Ucapkan: "Masuk 10 prioritas" / "Keluar 5 reguler"'
+          : '🎙️ LAPOR SUARA (SEPERTI HT) — Ketuk & Ucapkan'}
       </button>
-
-      ${ui.showOptionalForm ? `
-        <form id="custom-entry-form" class="mt-12">
-          <div class="form-grid mb-8">
-            <div class="field">
-              <label>Jumlah Unit Lainnya</label>
-              <input type="number" id="opt-units" class="input" min="1" max="500" value="1" required />
-            </div>
-            <div class="field">
-              <label>No. Polisi / Keterangan (Opsional)</label>
-              <input type="text" id="opt-plate" class="input" maxlength="95" placeholder="Mis: DK 8210 AC / Muatan beras" />
-            </div>
-          </div>
-          ${isHrm ? `
-            <div class="checklist mb-8">
-              <label class="check-item"><input type="checkbox" id="opt-surat" checked /> Surat Muatan / SUMBA</label>
-              <label class="check-item"><input type="checkbox" id="opt-bak" checked /> Cek Fisik Bak (Bukan Kamuflase)</label>
-            </div>
-          ` : ''}
-          <button type="submit" class="btn btn-gold btn-block">💾 Simpan Data Tambahan</button>
-        </form>
+      ${ui.lastVoiceHeard ? `
+        <div class="text-sm text-muted mb-8" style="text-align:center">Terakhir terdengar: <em>"${escapeHtml(ui.lastVoiceHeard)}"</em></div>
       ` : ''}
+
+      <!-- 3 Mode Cepat: Masuk | Keluar Acak | Isi Fisik (%) -->
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab ${ui.fieldMode === 'IN' ? 'active-in' : ''}" data-action="set-field-mode" data-val="IN">➕ Masuk</button>
+        <button type="button" class="mode-tab ${ui.fieldMode === 'OUT' ? 'active-out' : ''}" data-action="set-field-mode" data-val="OUT">➖ Keluar Acak</button>
+        <button type="button" class="mode-tab ${ui.fieldMode === 'PHYS' ? 'active-phys' : ''}" data-action="set-field-mode" data-val="PHYS">⏱️ Isi Fisik (%)</button>
+      </div>
+
+      ${ui.fieldMode === 'IN' ? `
+        <!-- MODE MASUK -->
+        <div class="chip-row ${isHrm ? 'cols-3' : 'cols-2'} mb-8">
+          ${isGwd ? `
+            <button type="button" class="chip-btn ${ui.selectedKind === 'PENUMPANG' ? 'active' : ''}" data-action="pick-kind" data-val="PENUMPANG">
+              <span>🚗 Mobil Pribadi / Bus</span>
+            </button>
+            <button type="button" class="chip-btn ${ui.selectedKind === 'EV' ? 'active-green' : ''}" data-action="pick-kind" data-val="EV">
+              <span>⚡ Mobil Listrik (EV &lt;50%)</span>
+            </button>
+          ` : `
+            <button type="button" class="chip-btn ${ui.selectedKind === 'HIJAU' ? 'active-green' : ''}" data-action="pick-kind" data-val="HIJAU">
+              <span>🟢 Prioritas</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">Sembako / BBM</span>
+            </button>
+            <button type="button" class="chip-btn ${ui.selectedKind === 'REGULER' ? 'active' : ''}" data-action="pick-kind" data-val="REGULER">
+              <span>🔵 Truk Reguler</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">Muatan Umum</span>
+            </button>
+            ${isHrm ? `
+              <button type="button" class="chip-btn ${ui.selectedKind === 'TAHAN' ? 'active-red' : ''}" data-action="pick-kind" data-val="TAHAN">
+                <span>🛑 Tahan SKB</span>
+                <span style="font-size:11px;font-weight:600;opacity:0.85">Dilarang Melintas</span>
+              </button>
+            ` : ''}
+          `}
+        </div>
+
+        <div class="quick-pad">
+          ${[1, 5, 10, 15, 25].map((n) => `
+            <button type="button" class="quick-num-btn ${padColorClass}" data-action="quick-add" data-units="${n}">
+              +${n}<span>unit</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <button type="button" class="collapsible-toggle" data-action="toggle-optional">
+          ${ui.showOptionalForm ? '▴ Sembunyikan Nopol / Catatan' : '▾ Tambah Nopol / Jumlah Lain / Ceklis (Opsional)'}
+        </button>
+
+        ${ui.showOptionalForm ? `
+          <form id="custom-entry-form" class="mt-12">
+            <div class="form-grid mb-8">
+              <div class="field">
+                <label>Jumlah Unit Lainnya</label>
+                <input type="number" id="opt-units" class="input" min="1" max="500" value="1" required />
+              </div>
+              <div class="field">
+                <label>No. Polisi / Keterangan (Opsional)</label>
+                <input type="text" id="opt-plate" class="input" maxlength="95" placeholder="Mis: DK 8210 AC / Muatan beras" />
+              </div>
+            </div>
+            ${isHrm ? `
+              <div class="checklist mb-8">
+                <label class="check-item"><input type="checkbox" id="opt-surat" checked /> Surat Muatan / SUMBA</label>
+                <label class="check-item"><input type="checkbox" id="opt-bak" checked /> Cek Fisik Bak (Bukan Kamuflase)</label>
+              </div>
+            ` : ''}
+            <button type="submit" class="btn btn-gold btn-block">💾 Simpan Data Tambahan</button>
+          </form>
+        ` : ''}
+      ` : ui.fieldMode === 'OUT' ? `
+        <!-- MODE KELUAR ACAK / SEBAGIAN (OTOMATIS POTONG FIFO) -->
+        <div class="banner banner-info mb-8" style="padding:9px 12px;font-size:12.5px">
+          <div class="banner-text">
+            <strong>Keluar Acak / Sebagian:</strong> Pilih jenis yang keluar gerbang lalu ketuk jumlahnya. Sistem otomatis memotong antrean terlama (FIFO) dan memindahkannya ke <strong>${escapeHtml(nextDest)}</strong>.
+          </div>
+        </div>
+        ${!isGwd ? `
+          <div class="chip-row cols-3 mb-8">
+            <button type="button" class="chip-btn ${ui.outFilter === 'ANY' ? 'active-amber' : ''}" data-action="pick-out-filter" data-val="ANY">
+              <span>🔀 Campur / Semua</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">Terlama dulu</span>
+            </button>
+            <button type="button" class="chip-btn ${ui.outFilter === 'HIJAU' ? 'active-green' : ''}" data-action="pick-out-filter" data-val="HIJAU">
+              <span>🟢 Prioritas</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">Kartu Hijau</span>
+            </button>
+            <button type="button" class="chip-btn ${ui.outFilter === 'REGULER' ? 'active' : ''}" data-action="pick-out-filter" data-val="REGULER">
+              <span>🔵 Truk Reguler</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">Muatan Umum</span>
+            </button>
+          </div>
+        ` : ''}
+        <div class="quick-pad">
+          ${[1, 5, 10, 15, 25].map((n) => `
+            <button type="button" class="quick-num-btn is-amber" data-action="quick-out" data-units="${n}">
+              -${n}<span>keluar</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : `
+        <!-- MODE UPDATE KONDISI FISIK CEPAT (15-30 MENIT SEKALI) -->
+        <div class="banner banner-info mb-8" style="padding:9px 12px;font-size:12.5px">
+          <div class="banner-text">
+            <strong>Fokus Jalan Raya:</strong> Saat macet padat tidak perlu hitung satu-satu. Cukup ketuk kondisi fisik kantung parkir <strong>15–30 menit sekali</strong> saat jeda HT.
+          </div>
+        </div>
+        <div class="phys-grid mb-8">
+          <button type="button" class="phys-btn p-green" data-action="set-phys-pct" data-pct="0">0%<span>Kosong</span></button>
+          <button type="button" class="phys-btn p-green" data-action="set-phys-pct" data-pct="25">25%<span>~${Math.round(st.cap * 0.25)}</span></button>
+          <button type="button" class="phys-btn p-amber" data-action="set-phys-pct" data-pct="50">50%<span>~${Math.round(st.cap * 0.50)}</span></button>
+          <button type="button" class="phys-btn p-amber" data-action="set-phys-pct" data-pct="75">75%<span>~${Math.round(st.cap * 0.75)}</span></button>
+          <button type="button" class="phys-btn p-red" data-action="set-phys-pct" data-pct="100">100%<span>Penuh</span></button>
+        </div>
+        <form id="phys-custom-form" class="flex-gap mt-8">
+          <input type="number" id="phys-custom-units" class="input" style="flex:1" min="0" max="2000" value="${st.totalActive}" placeholder="Atau ketik taksiran unit fisik..." />
+          <button type="submit" class="btn btn-primary">✓ Sesuaikan</button>
+        </form>
+      `}
     </section>
 
     <!-- KARTU 3: ANTREAN SIAP DILEPAS (1 KETUKAN!) -->
@@ -888,10 +964,15 @@ function render() {
   const role = getRole();
 
   if (role && role.bz) {
-    const siagaCount = state.entries.filter((e) => e.bz === role.bz && e.status === 'SIAGA_JALAN').length;
+    const siagaEntries = state.entries.filter((e) => e.bz === role.bz && e.status === 'SIAGA_JALAN');
+    const siagaCount = siagaEntries.length;
     if (siagaCount > ui.lastPreCallCount) {
+      const totalSiaga = siagaEntries.reduce((s, e) => s + Number(e.units || 0), 0);
+      const bz = BUFFER_ZONES[role.bz];
+      const dest = bz.nextBz === 'ASDP' ? 'Pelabuhan Ketapang' : `Pos ${BUFFER_ZONES[bz.nextBz].shortName}`;
       playAlertBeep('danger');
-      showToast(`📣 PERINTAH POSKO: Lepas antrean Pos ${BUFFER_ZONES[role.bz].shortName} sekarang!`, 'danger');
+      speakIndonesian(`Perhatian Pos ${bz.shortName}. Perintah Posko, segera lepas ${totalSiaga} unit menuju ${dest}.`, ui.voiceEnabled, [250, 100, 250]);
+      showToast(`📣 PERINTAH POSKO: Lepas ${totalSiaga} unit dari Pos ${bz.shortName}!`, 'danger');
     }
     ui.lastPreCallCount = siagaCount;
   }
@@ -957,7 +1038,82 @@ async function quickAddVehicles(role, units, plateInfo = '', extraChecks = {}) {
   }, role.name);
 
   playAlertBeep('info');
+  const bzName = BUFFER_ZONES[bzCode]?.shortName || bzCode;
+  speakIndonesian(`Tercatat, ${units} ${kind === 'HIJAU' ? 'prioritas' : kind === 'TAHAN' ? 'ditahan' : 'unit'} masuk Pos ${bzName}.`, ui.voiceEnabled, [70]);
   showToast(`✅ +${units} unit dicatat (${res.cardCode})`, 'success', res.id);
+}
+
+async function handleVoiceRecognition(role) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast('Perintah suara membutuhkan Google Chrome di HP Android / Desktop.', 'danger');
+    return;
+  }
+  if (ui.voiceListening && activeRecognition) {
+    activeRecognition.stop();
+    ui.voiceListening = false;
+    render();
+    return;
+  }
+
+  const rec = new SR();
+  rec.lang = 'id-ID';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  activeRecognition = rec;
+  ui.voiceListening = true;
+  render();
+
+  rec.onresult = async (event) => {
+    ui.voiceListening = false;
+    const transcript = event.results?.[0]?.[0]?.transcript || '';
+    ui.lastVoiceHeard = transcript;
+    const bzCode = role.bz;
+    const cmd = parseVoiceCommand(transcript, bzCode === 'GWD', bzCode === 'HRM');
+    if (!cmd) {
+      speakIndonesian('Perintah tidak dikenali. Ucapkan contoh: masuk sepuluh prioritas, atau keluar lima reguler.', ui.voiceEnabled);
+      showToast(`Tidak dikenali: "${transcript}". Contoh: "Masuk 10 prioritas" / "Keluar 5 reguler"`, 'danger');
+      render();
+      return;
+    }
+
+    const bzName = BUFFER_ZONES[bzCode].shortName;
+    if (cmd.action === 'PHYSICAL_PCT') {
+      const cap = Number(store.state.ops.params.capacities?.[bzCode] || BUFFER_ZONES[bzCode].defaultCapacity);
+      const target = Math.round((cap * cmd.pct) / 100);
+      await store.setPhysicalUnits(bzCode, target, `Suara ${cmd.pct}%`, role.name);
+      speakIndonesian(`Kondisi Pos ${bzName} diperbarui menjadi ${cmd.pct} persen, sekitar ${target} unit.`, ui.voiceEnabled, [90]);
+      showToast(`🎙️ Kondisi fisik diperbarui: ${cmd.pct}% (~${target} unit)`, 'success');
+    } else if (cmd.action === 'OUT') {
+      const filter = cmd.kind === 'HIJAU' || cmd.kind === 'REGULER' || cmd.kind === 'PENUMPANG' ? cmd.kind : 'ANY';
+      const res = await store.releaseUnitsFifo(bzCode, filter, cmd.units, role.name);
+      if (res.movedTotal > 0) {
+        const dest = res.nextBz === 'ASDP' ? 'Pelabuhan Ketapang' : `Pos ${BUFFER_ZONES[res.nextBz].shortName}`;
+        speakIndonesian(`${res.movedTotal} unit dilepas menuju ${dest}.`, ui.voiceEnabled, [80, 60, 80]);
+        showToast(`🎙️ -${res.movedTotal} unit dilepas → ${dest}`, 'success');
+      } else {
+        speakIndonesian(`Antrean di Pos ${bzName} sudah kosong.`, ui.voiceEnabled);
+        showToast(`Antrean Pos ${bzName} sudah kosong.`, 'info');
+      }
+    } else {
+      ui.selectedKind = cmd.action === 'HOLD' ? 'TAHAN' : cmd.kind;
+      await quickAddVehicles(role, cmd.units, `Suara: "${transcript}"`);
+    }
+    render();
+  };
+
+  rec.onerror = () => {
+    ui.voiceListening = false;
+    showToast('Suara tidak terdengar jelas. Ketuk mikrofon dan coba lagi.', 'info');
+    render();
+  };
+
+  rec.onend = () => {
+    ui.voiceListening = false;
+    render();
+  };
+
+  rec.start();
 }
 
 function showWaModal(text, title = 'Laporan WhatsApp 1-Klik') {
@@ -1001,6 +1157,61 @@ document.addEventListener('click', async (ev) => {
   try {
     if (action === 'close-modal') { closeModal(); return; }
     if (action === 'toggle-theme') { applyTheme(ui.theme === 'dark' ? 'light' : 'dark'); render(); return; }
+    if (action === 'toggle-voice-audio') {
+      ui.voiceEnabled = !ui.voiceEnabled;
+      localStorage.setItem(VOICE_STORAGE_KEY, String(ui.voiceEnabled));
+      showToast(ui.voiceEnabled ? '🔊 Suara konfirmasi & peringatan AKTIF' : '🔇 Suara dimatikan (Hening)', 'info');
+      render();
+      return;
+    }
+
+    if (action === 'start-voice') {
+      const role = getRole();
+      if (role && role.bz) await handleVoiceRecognition(role);
+      return;
+    }
+
+    if (action === 'set-field-mode') {
+      ui.fieldMode = btn.dataset.val;
+      render();
+      return;
+    }
+
+    if (action === 'pick-out-filter') {
+      ui.outFilter = btn.dataset.val;
+      render();
+      return;
+    }
+
+    if (action === 'quick-out') {
+      const role = getRole();
+      if (!role || !role.bz) return;
+      const units = Number(btn.dataset.units || 1);
+      const filter = role.bz === 'GWD' ? 'ANY' : ui.outFilter;
+      const res = await store.releaseUnitsFifo(role.bz, filter, units, role.name);
+      if (res.movedTotal === 0) {
+        showToast('Tidak ada antrean aktif untuk dikeluarkan.', 'info');
+        return;
+      }
+      const dest = res.nextBz === 'ASDP' ? 'Pelabuhan ASDP' : `Pos ${BUFFER_ZONES[res.nextBz].shortName}`;
+      playAlertBeep('info');
+      speakIndonesian(`${res.movedTotal} unit dilepas menuju ${dest}.`, ui.voiceEnabled, [80, 50, 80]);
+      showToast(`➖ ${res.movedTotal} unit dilepas (FIFO) → ${dest}`, 'success');
+      return;
+    }
+
+    if (action === 'set-phys-pct') {
+      const role = getRole();
+      if (!role || !role.bz) return;
+      const pct = Number(btn.dataset.pct || 0);
+      const cap = Number(store.state.ops.params.capacities?.[role.bz] || BUFFER_ZONES[role.bz].defaultCapacity);
+      const target = Math.round((cap * pct) / 100);
+      await store.setPhysicalUnits(role.bz, target, `Kondisi Fisik ${pct}%`, role.name);
+      playAlertBeep('info');
+      speakIndonesian(`Kondisi Pos ${BUFFER_ZONES[role.bz].shortName} diperbarui ${pct} persen.`, ui.voiceEnabled, [90]);
+      showToast(`⏱️ Kondisi fisik diatur ke ${pct}% (~${target} unit)`, 'success');
+      return;
+    }
 
     if (action === 'install-pwa' && ui.deferredInstallPrompt) {
       ui.deferredInstallPrompt.prompt();
@@ -1207,6 +1418,17 @@ document.addEventListener('submit', async (ev) => {
   ev.preventDefault();
 
   try {
+    if (form.id === 'phys-custom-form') {
+      const role = getRole();
+      if (!role || !role.bz) return;
+      const target = Number(document.getElementById('phys-custom-units')?.value || 0);
+      await store.setPhysicalUnits(role.bz, target, 'Koreksi Fisik', role.name);
+      playAlertBeep('info');
+      speakIndonesian(`Jumlah fisik Pos ${BUFFER_ZONES[role.bz].shortName} disesuaikan menjadi ${target} unit.`, ui.voiceEnabled, [80]);
+      showToast(`✓ Jumlah fisik disesuaikan menjadi ${target} unit.`, 'success');
+      return;
+    }
+
     if (form.id === 'custom-entry-form') {
       const role = getRole();
       const units = Math.max(1, Math.min(500, Number(document.getElementById('opt-units')?.value || 1)));

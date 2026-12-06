@@ -663,6 +663,126 @@ class OpsDataStore {
     }
   }
 
+  /**
+   * Lepas / kurangi kendaraan secara acak atau sebagian dengan metode FIFO otomatis.
+   * Memotong antrean terlama terlebih dahulu dan memindahkannya ke pos berikutnya / ASDP.
+   */
+  async releaseUnitsFifo(bzCode, cardTypeFilter = 'ANY', count = 1, officerName = 'Pos') {
+    const bzInfo = BUFFER_ZONES[bzCode];
+    if (!bzInfo) return { movedTotal: 0, nextBz: 'ASDP' };
+    let remaining = Math.max(1, Math.min(500, Number(count) || 1));
+
+    const getCandidates = (filter) =>
+      this.state.entries
+        .filter((e) => {
+          if (e.bz !== bzCode) return false;
+          if (e.status !== 'ANTRE' && e.status !== 'SIAGA_JALAN') return false;
+          if (filter === 'ANY') return e.cardType !== 'TAHAN';
+          return e.cardType === filter;
+        })
+        .sort((a, b) => {
+          if (a.status === 'SIAGA_JALAN' && b.status !== 'SIAGA_JALAN') return -1;
+          if (b.status === 'SIAGA_JALAN' && a.status !== 'SIAGA_JALAN') return 1;
+          return a.enteredAt - b.enteredAt;
+        });
+
+    let candidates = getCandidates(cardTypeFilter);
+    if (candidates.length === 0 && cardTypeFilter !== 'ANY') {
+      candidates = getCandidates('ANY');
+    }
+
+    let movedTotal = 0;
+    const now = Date.now();
+
+    for (const entry of candidates) {
+      if (remaining <= 0) break;
+      const avail = Number(entry.units || 0);
+      if (avail <= 0) continue;
+
+      if (avail <= remaining) {
+        // Move entire batch
+        await this.relayEntryToNextBz(entry, officerName);
+        movedTotal += avail;
+        remaining -= avail;
+      } else {
+        // Partial split: reduce current entry (keeping original enteredAt) & record relayed portion
+        const leftUnits = avail - remaining;
+        await this.updateQueueEntry(entry.id, {
+          units: leftUnits,
+          note: `${entry.note ? entry.note + ' | ' : ''}Lepas sebagian ${remaining} unit (${officerName})`.slice(0, 300)
+        });
+
+        // Create downstream / departed portion record
+        const targetBz = bzInfo.nextBz === 'ASDP' ? bzCode : bzInfo.nextBz;
+        const targetStatus = bzInfo.nextBz === 'ASDP' ? 'BERANGKAT' : 'ANTRE';
+        await this.addQueueEntry({
+          bz: targetBz,
+          cardType: entry.cardType,
+          category: entry.category,
+          golongan: entry.golongan || 'Gol. VII',
+          direction: entry.direction || 'UTARA',
+          lintasan: entry.lintasan || 'KETAPANG',
+          plateInfo: `Pecahan ${entry.cardCode} (${remaining} Unit)`,
+          units: remaining,
+          status: targetStatus,
+          note: bzInfo.nextBz === 'ASDP'
+            ? `Masuk Pelabuhan ASDP dari ${bzInfo.shortName} (Lepas sebagian ${entry.cardCode})`
+            : `Estafet parsial dari ${bzInfo.shortName} (${entry.cardCode})`,
+          skbChecks: entry.skbChecks || {}
+        }, officerName);
+
+        // Ensure departedAt is set if ASDP
+        if (targetStatus === 'BERANGKAT') {
+          const newest = this.state.entries[this.state.entries.length - 1];
+          if (newest && !newest.departedAt) {
+            await this.updateQueueEntry(newest.id, { departedAt: now });
+          }
+        }
+
+        movedTotal += remaining;
+        remaining = 0;
+      }
+    }
+
+    return { movedTotal, nextBz: bzInfo.nextBz };
+  }
+
+  /**
+   * Mode Update Kondisi Fisik Cepat (0% / 25% / 50% / 75% / 100% atau taksiran jumlah unit)
+   * Agar saat arus sangat padat, anggota cukup ketuk 1 tombol tiap 15-30 menit.
+   */
+  async setPhysicalUnits(bzCode, targetUnits, labelNote = 'Update fisik cepat', officerName = 'Pos') {
+    const bz = BUFFER_ZONES[bzCode];
+    if (!bz) return { targetUnits: 0, delta: 0 };
+    const cleanTarget = Math.max(0, Math.min(2000, Math.round(Number(targetUnits) || 0)));
+
+    const currentActive = this.state.entries
+      .filter((e) => e.bz === bzCode && (e.status === 'ANTRE' || e.status === 'SIAGA_JALAN'))
+      .reduce((s, e) => s + Number(e.units || 0), 0);
+
+    const delta = cleanTarget - currentActive;
+    if (delta > 0) {
+      const isGwd = bzCode === 'GWD';
+      await this.addQueueEntry({
+        bz: bzCode,
+        cardType: isGwd ? 'PENUMPANG' : 'REGULER',
+        category: isGwd ? 'Mobil Pribadi (Update Fisik)' : 'Truk (Update Kondisi Fisik)',
+        golongan: isGwd ? 'Gol. IVa' : 'Gol. VII',
+        direction: bzCode === 'BLS' ? 'SELATAN' : 'UTARA',
+        lintasan: 'KETAPANG',
+        plateInfo: `${labelNote} (+${delta} Unit)`,
+        units: Math.min(500, delta),
+        status: 'ANTRE',
+        note: `Penyesuaian fisik lapangan oleh ${officerName}`,
+        skbChecks: { tiketFerizy: true }
+      }, officerName);
+    } else if (delta < 0) {
+      await this.releaseUnitsFifo(bzCode, 'ANY', Math.abs(delta), officerName);
+    }
+
+    return { targetUnits: cleanTarget, delta };
+  }
+
   async updateQueueEntry(id, patch) {
     const now = Date.now();
     const existing = this.state.entries.find((e) => e.id === id);

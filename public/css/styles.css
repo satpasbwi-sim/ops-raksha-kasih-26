@@ -811,6 +811,98 @@ tr:last-child td { border-bottom: none; }
   border-color: #fca5a5;
   color: #fff;
 }
+.quick-num-btn.is-amber {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  border-color: #fde68a;
+  color: #fff;
+}
+
+/* Voice HT Button */
+.voice-btn {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 13px;
+  border: 1.5px solid var(--blue-border);
+  background: linear-gradient(135deg, #132c5c 0%, #1d4ed8 100%);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35);
+}
+.voice-btn:active { transform: scale(0.98); }
+.voice-btn.listening {
+  background: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%);
+  border-color: #fca5a5;
+  animation: pulseBorder 1.2s infinite;
+}
+
+/* Mode Switcher Tabs inside Field Card */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg-input);
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.mode-tab {
+  min-height: 42px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 6px 4px;
+  text-align: center;
+}
+.mode-tab.active-in { background: #16a34a; color: #fff; }
+.mode-tab.active-out { background: #d97706; color: #fff; }
+.mode-tab.active-phys { background: #2563eb; color: #fff; }
+
+/* Physical Occupancy Quick Grid */
+.phys-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.phys-btn {
+  min-height: 62px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.phys-btn span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.phys-btn:active { transform: scale(0.96); }
+.phys-btn.p-green { border-color: var(--green-border); }
+.phys-btn.p-amber { border-color: var(--amber-border); }
+.phys-btn.p-red { border-color: var(--red-border); }
+@media (max-width: 440px) {
+  .phys-grid { gap: 5px; }
+  .phys-btn { font-size: 14px; min-height: 56px; }
+}
 
 .big-stat-box {
   display: grid;

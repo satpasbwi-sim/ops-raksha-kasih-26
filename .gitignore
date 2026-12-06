@@ -1,5 +1,9 @@
-# Reference PDFs (large binary files kept locally, excluded from Git)
+# Reference PDFs & large videos (kept locally, excluded from Git)
 *.pdf
+*.mp4
+*.mov
+*.avi
+*.mkv
 
 # Firebase & local dev artifacts
 .firebase/

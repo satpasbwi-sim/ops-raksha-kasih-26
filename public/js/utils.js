@@ -496,3 +496,99 @@ export function playAlertBeep(type = 'info') {
     // Abaikan jika browser membatasi autoplay audio
   }
 }
+
+/**
+ * Konfirmasi & Peringatan Suara Bahasa Indonesia (Hands-Free Pendamping HT)
+ */
+export function speakIndonesian(text, enabled = true, vibratePattern = null) {
+  try {
+    if (vibratePattern && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(vibratePattern);
+    }
+    if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(String(text));
+    utter.lang = 'id-ID';
+    utter.rate = 1.06;
+    utter.pitch = 1.0;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Abaikan jika browser membatasi TTS
+  }
+}
+
+/**
+ * Parser Perintah Suara Bahasa Indonesia ("Masuk 10 prioritas", "Keluar 8 reguler", "Setengah penuh", "Tahan 2")
+ */
+export function parseVoiceCommand(transcript, isGwd = false, isHrm = false) {
+  const raw = String(transcript || '').toLowerCase().trim();
+  if (!raw) return null;
+
+  // Cek perintah persentase fisik langsung
+  if (raw.includes('kosong') || raw.includes('0%') || raw.includes('nol persen')) {
+    return { action: 'PHYSICAL_PCT', pct: 0, raw };
+  }
+  if (raw.includes('seperempat') || raw.includes('25%') || raw.includes('dua puluh lima persen')) {
+    return { action: 'PHYSICAL_PCT', pct: 25, raw };
+  }
+  if (raw.includes('setengah') || raw.includes('50%') || raw.includes('lima puluh persen')) {
+    return { action: 'PHYSICAL_PCT', pct: 50, raw };
+  }
+  if (raw.includes('tiga perempat') || raw.includes('75%') || raw.includes('tujuh puluh lima persen')) {
+    return { action: 'PHYSICAL_PCT', pct: 75, raw };
+  }
+  if (raw.includes('penuh') || raw.includes('100%') || raw.includes('seratus persen')) {
+    return { action: 'PHYSICAL_PCT', pct: 100, raw };
+  }
+
+  // Ekstrak angka (digit atau kata bilangan Indonesia)
+  let units = null;
+  const digitMatch = raw.match(/\b(\d{1,3})\b/);
+  if (digitMatch) {
+    units = Number(digitMatch[1]);
+  } else {
+    const wordMap = [
+      ['seratus', 100], ['lima puluh', 50], ['empat puluh', 40], ['tiga puluh', 30],
+      ['dua puluh lima', 25], ['dua puluh', 20], ['sembilan belas', 19], ['delapan belas', 18],
+      ['tujuh belas', 17], ['enam belas', 16], ['lima belas', 15], ['empat belas', 14],
+      ['tiga belas', 13], ['dua belas', 12], ['sebelas', 11], ['sepuluh', 10],
+      ['sembilan', 9], ['delapan', 8], ['tujuh', 7], ['enam', 6], ['lima', 5],
+      ['empat', 4], ['tiga', 3], ['dua', 2], ['satu', 1], ['sebuah', 1]
+    ];
+    for (const [word, val] of wordMap) {
+      if (raw.includes(word)) {
+        units = val;
+        break;
+      }
+    }
+  }
+
+  // Tentukan aksi: OUT / HOLD / IN
+  const isOut = /(keluar|lepas|geser|berangkat|kurang|kurangi)/.test(raw);
+  const isHold = isHrm && /(tahan|larang|kamuflase|stop)/.test(raw);
+
+  // Tentukan kategori
+  let kind = isGwd ? 'PENUMPANG' : 'REGULER';
+  if (/(prioritas|sembako|bbm|hijau|beras)/.test(raw)) kind = 'HIJAU';
+  else if (/(listrik|ev)/.test(raw)) kind = 'EV';
+  else if (/(mobil|pribadi|penumpang|bus|kecil)/.test(raw)) kind = 'PENUMPANG';
+  else if (isHold) kind = 'TAHAN';
+  else if (/(reguler|truk|umum)/.test(raw)) kind = 'REGULER';
+  else if (isOut && !isGwd) kind = 'ANY';
+
+  if (!units || units < 1) {
+    // Jika menyebut aksi jelas tanpa angka, anggap 1 unit
+    if (isOut || isHold || /(masuk|tambah|datang)/.test(raw)) {
+      units = 1;
+    } else {
+      return null;
+    }
+  }
+
+  return {
+    action: isOut ? 'OUT' : isHold ? 'HOLD' : 'IN',
+    kind,
+    units: Math.min(500, units),
+    raw
+  };
+}
