@@ -23,6 +23,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+      - name: Setup Python for Auto-Update PDF Report
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Auto-generate latest PDF Report from live PWA code
+        run: |
+          pip install --quiet reportlab pillow
+          python scripts/generate_laporan_pdf.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload PWA artifact

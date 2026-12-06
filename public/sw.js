@@ -1,5 +1,5 @@
 /* Service Worker — PWA Pantau Raksha Kasih '26 (Network-First + Offline Fallback) */
-const CACHE_NAME = 'raksha-kasih-26-v3.4.4';
+const CACHE_NAME = 'raksha-kasih-26-v3.4.5';
 const APP_SHELL = [
   './',
   './index.html',

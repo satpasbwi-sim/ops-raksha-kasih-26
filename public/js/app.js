@@ -1056,6 +1056,17 @@ function renderAdminSettingsTab(state, status) {
         </div>
       </form>
     </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">📄 Lampiran Laporan Lengkap PDF (Otomatis Terbaru)</h2>
+        <span class="pill pill-green">AUTO-UPDATE</span>
+      </div>
+      <p class="text-sm text-muted mb-8">
+        Laporan rinci aplikasi (fitur anggota &amp; pimpinan, kapasitas 5 pos, analisis manfaat, keuntungan, kerugian &amp; mitigasi) yang diperbarui otomatis setiap kali aplikasi mengalami perubahan.
+      </p>
+      <a href="./Laporan_Lengkap_PWA_Operasi_Raksha_Kasih.pdf" target="_blank" rel="noopener" class="btn btn-gold btn-block">📥 Buka / Unduh Laporan PDF Terbaru</a>
+    </section>
   `;
 }
 

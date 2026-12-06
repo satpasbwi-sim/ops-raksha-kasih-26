@@ -1,5 +1,7 @@
 # Reference PDFs & large videos (kept locally, excluded from Git)
 *.pdf
+!docs/Laporan_Lengkap_PWA_Operasi_Raksha_Kasih.pdf
+!public/Laporan_Lengkap_PWA_Operasi_Raksha_Kasih.pdf
 *.mp4
 *.mov
 *.avi
