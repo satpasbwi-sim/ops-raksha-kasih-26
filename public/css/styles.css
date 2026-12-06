@@ -957,7 +957,7 @@ tr:last-child td { border-bottom: none; }
 }
 .corridor-svg {
   width: 100%;
-  min-width: 580px;
+  min-width: 680px;
   height: auto;
   display: block;
 }

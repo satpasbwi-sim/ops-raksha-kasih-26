@@ -530,7 +530,7 @@ function renderCorridorMapCard(state, metrics, allowExitToggle = false) {
       <div class="card-header">
         <div>
           <h2 class="card-title">🗺️ Peta Rekayasa Lalu Lintas & Estafet 5 Buffer Zone</h2>
-          <div class="card-sub">Sesuai simulasi: Hermanto (Z1→Z2) → Sritanjung → Pusri (Z1→Z4) → Bulusan (Z1→Z3) → ASDP • R4: GWD → ASDP.</div>
+          <div class="card-sub">Alur Truk: Hermanto → Sritanjung → Pusri → Bulusan → ASDP • Alur R4: GWD → ASDP.</div>
         </div>
         ${allowExitToggle ? `
           <button class="btn btn-sm ${exitGateClosed ? 'btn-red' : 'btn-outline'}" data-action="toggle-asdp-exit">
@@ -550,94 +550,119 @@ function renderCorridorMapCard(state, metrics, allowExitToggle = false) {
       ` : ''}
 
       <div class="corridor-map-wrap">
-        <svg class="corridor-svg" viewBox="0 0 920 355" xmlns="http://www.w3.org/2000/svg">
-          <!-- Background Grid / Sea -->
-          <rect x="0" y="0" width="920" height="355" rx="10" fill="#081529"/>
-          <!-- Ring Road Block -->
-          <rect x="74" y="40" width="380" height="122" rx="10" fill="#10291c" stroke="#22c55e" stroke-opacity="0.35" stroke-width="2"/>
-          <text x="264" y="29" fill="#93c5fd" font-size="12" font-weight="800" text-anchor="middle">JALAN LINGKAR (UMUM BWI ↔ SBY • LARANG &gt;4M DI FARLY)</text>
+        <svg class="corridor-svg" viewBox="0 0 980 408" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background -->
+          <rect x="0" y="0" width="980" height="408" rx="12" fill="#081529"/>
 
-          <!-- Main Roads -->
-          <path d="M 18 184 L 560 184 Q 618 184 648 228 Q 674 268 725 268 L 902 268" fill="none" stroke="#334155" stroke-width="26" stroke-linecap="round"/>
-          <path d="M 18 184 L 560 184 Q 618 184 648 228 Q 674 268 725 268 L 902 268" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="10 8"/>
+          <!-- Header Pill Jalan Lingkar -->
+          <rect x="86" y="10" width="408" height="24" rx="12" fill="#0f2942" stroke="#38bdf8" stroke-width="1.2"/>
+          <text x="290" y="26" fill="#93c5fd" font-size="11" font-weight="800" text-anchor="middle">JALAN LINGKAR • UMUM BWI ↔ SBY (LARANG &gt;4M DI FARLY)</text>
+
           <!-- Ring Road Path -->
-          <path d="M 60 184 L 60 44 L 468 44 L 468 184" fill="none" stroke="#334155" stroke-width="18" stroke-linejoin="round"/>
-          <path d="M 60 184 L 60 44 L 468 44 L 468 184" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="8 6"/>
+          <path d="M 76 196 L 76 52 L 504 52 L 504 196" fill="none" stroke="#334155" stroke-width="16" stroke-linejoin="round"/>
+          <path d="M 76 196 L 76 52 L 504 52 L 504 196" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="8 6"/>
 
-          <!-- Direction Labels -->
-          <text x="22" y="164" fill="#cbd5e1" font-size="10.5" font-weight="800">← KOTA BWI</text>
-          <text x="904" y="294" fill="#cbd5e1" font-size="10" font-weight="800" text-anchor="end">SURABAYA / SITUBONDO →</text>
+          <!-- Ring Road Interior Block -->
+          <rect x="150" y="70" width="280" height="100" rx="10" fill="#0e261c" stroke="#22c55e" stroke-opacity="0.4" stroke-width="1.5"/>
+          <text x="290" y="108" fill="#86efac" font-size="11.5" font-weight="800" text-anchor="middle">JALUR ALTERNATIF UMUM</text>
+          <text x="290" y="128" fill="#cbd5e1" font-size="10.5" text-anchor="middle">Banyuwangi ↔ Surabaya</text>
+          <text x="290" y="148" fill="#94a3b8" font-size="10" text-anchor="middle">Kendaraan &gt;4m dilarang lewat Farly</text>
 
-          <!-- Simp 3 Farly & KP3 -->
-          <rect x="14" y="112" width="84" height="32" rx="7" fill="${exitGateClosed ? '#7f1d1d' : '#1e3a8a'}" stroke="${exitGateClosed ? '#ef4444' : '#60a5fa'}" stroke-width="2"/>
-          <text x="56" y="132" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SIMP 3 FARLY</text>
-          ${exitGateClosed ? '<circle cx="60" cy="184" r="10" fill="#ef4444" stroke="#fff" stroke-width="2"/><text x="60" y="188" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">✕</text>' : ''}
+          <!-- Main National Road (Straight, Zero Overlap) -->
+          <path d="M 18 196 L 962 196" fill="none" stroke="#334155" stroke-width="24" stroke-linecap="round"/>
+          <path d="M 18 196 L 962 196" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="10 8"/>
 
-          <rect x="422" y="112" width="88" height="32" rx="7" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
-          <text x="466" y="132" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SIMP 3 KP3</text>
+          <!-- Simp 3 Farly & Simp 3 KP3 -->
+          <rect x="14" y="106" width="124" height="32" rx="8" fill="${exitGateClosed ? '#7f1d1d' : '#1e3a8a'}" stroke="${exitGateClosed ? '#ef4444' : '#60a5fa'}" stroke-width="2"/>
+          <text x="76" y="126" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SIMP. 3 FARLY</text>
+          ${exitGateClosed ? '<circle cx="76" cy="196" r="10" fill="#ef4444" stroke="#fff" stroke-width="2"/><text x="76" y="200" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">✕</text>' : ''}
 
-          <!-- BULUSAN (Bottom Left) -->
-          <g class="corridor-node" data-action="inspect-pos-map" data-bz="BLS">
-            <rect x="28" y="218" width="132" height="96" rx="10" fill="${bls.fill}" stroke="${bls.stroke}" stroke-width="2.5"/>
-            <text x="94" y="238" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">B • BULUSAN</text>
-            <text x="94" y="262" fill="${bls.badge}" font-size="16" font-weight="900" text-anchor="middle">${bls.st.totalActive}/${bls.st.cap}</text>
-            <text x="94" y="280" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Urut: ZONA 1→2→3</text>
-            <text x="94" y="298" fill="${bls.badge}" font-size="10" font-weight="800" text-anchor="middle">${bls.fs.text}</text>
-          </g>
-
-          <!-- LCM -->
-          <rect x="172" y="226" width="52" height="78" rx="8" fill="#172554" stroke="#64748b" stroke-width="1.5"/>
-          <text x="198" y="268" fill="#cbd5e1" font-size="11" font-weight="900" text-anchor="middle">LCM</text>
-
-          <!-- ASDP KETAPANG -->
-          <rect x="236" y="218" width="132" height="96" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
-          <text x="302" y="242" fill="#fbbf24" font-size="12" font-weight="900" text-anchor="middle">⚓ ASDP KETAPANG</text>
-          <text x="302" y="263" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">STATUS: ${state.ops.portStatus}</text>
-          <text x="302" y="282" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Masuk Kapal: ${metrics.totalDeparted} unit</text>
-          <text x="302" y="299" fill="#93c5fd" font-size="9.5" text-anchor="middle">${state.ops.activeVessels} Kapal • ${state.ops.activeDocks} Dermaga</text>
-          ${exitGateClosed ? '<circle cx="268" cy="184" r="10" fill="#ef4444" stroke="#fff" stroke-width="2"/><text x="268" y="188" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">✕</text>' : ''}
-
-          <!-- PT. PUSRI -->
-          <g class="corridor-node" data-action="inspect-pos-map" data-bz="PSR">
-            <rect x="380" y="218" width="138" height="96" rx="10" fill="${psr.fill}" stroke="${psr.stroke}" stroke-width="2.5"/>
-            <text x="449" y="238" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">P • PT. PUSRI</text>
-            <text x="449" y="262" fill="${psr.badge}" font-size="16" font-weight="900" text-anchor="middle">${psr.st.totalActive}/${psr.st.cap}</text>
-            <text x="449" y="280" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Z1:Tronton • Z2-4:Gol.VI</text>
-            <text x="449" y="298" fill="${psr.badge}" font-size="10" font-weight="800" text-anchor="middle">${psr.fs.text}</text>
-          </g>
+          <rect x="442" y="106" width="124" height="32" rx="8" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+          <text x="504" y="126" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SIMP. 3 KP3</text>
 
           <!-- TERMINAL SRITANJUNG (Top Right, Kanan Jalan) -->
           <g class="corridor-node" data-action="inspect-pos-map" data-bz="SRT">
-            <rect x="526" y="48" width="160" height="96" rx="10" fill="${srt.fill}" stroke="${srt.stroke}" stroke-width="2.5"/>
-            <text x="606" y="68" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">S • SRITANJUNG</text>
-            <text x="606" y="92" fill="${srt.badge}" font-size="16" font-weight="900" text-anchor="middle">${srt.st.totalActive}/${srt.st.cap}</text>
-            <text x="606" y="110" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Jalur Linear • Batas 2,65km</text>
-            <text x="606" y="128" fill="${srt.badge}" font-size="10" font-weight="800" text-anchor="middle">${srt.fs.text}</text>
+            <rect x="582" y="42" width="176" height="106" rx="10" fill="${srt.fill}" stroke="${srt.stroke}" stroke-width="2.5"/>
+            <text x="670" y="66" fill="#fff" font-size="12" font-weight="900" text-anchor="middle">S • SRITANJUNG</text>
+            <text x="670" y="93" fill="${srt.badge}" font-size="18" font-weight="900" text-anchor="middle">${srt.st.totalActive}/${srt.st.cap}</text>
+            <text x="670" y="114" fill="#cbd5e1" font-size="10" text-anchor="middle">Batas Geofencing 2,65 km</text>
+            <text x="670" y="135" fill="${srt.badge}" font-size="10.5" font-weight="800" text-anchor="middle">${srt.fs.text}</text>
           </g>
 
-          <!-- LAHAN PAK HERMANTO (Far Right, Kanan Jalan) -->
+          <!-- LAHAN PAK HERMANTO (Far Top Right, Kanan Jalan) -->
           <g class="corridor-node" data-action="inspect-pos-map" data-bz="HRM">
-            <rect x="742" y="140" width="162" height="96" rx="10" fill="${hrm.fill}" stroke="${hrm.stroke}" stroke-width="2.5"/>
-            <text x="823" y="160" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">H • HERMANTO</text>
-            <text x="823" y="184" fill="${hrm.badge}" font-size="16" font-weight="900" text-anchor="middle">${hrm.st.totalActive}/${hrm.st.cap}</text>
-            <text x="823" y="202" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Filter SKB • Z1:VI / Z2:VII</text>
-            <text x="823" y="220" fill="${hrm.badge}" font-size="10" font-weight="800" text-anchor="middle">${hrm.fs.text}</text>
+            <rect x="786" y="42" width="176" height="106" rx="10" fill="${hrm.fill}" stroke="${hrm.stroke}" stroke-width="2.5"/>
+            <text x="874" y="66" fill="#fff" font-size="12" font-weight="900" text-anchor="middle">H • HERMANTO</text>
+            <text x="874" y="93" fill="${hrm.badge}" font-size="18" font-weight="900" text-anchor="middle">${hrm.st.totalActive}/${hrm.st.cap}</text>
+            <text x="874" y="114" fill="#cbd5e1" font-size="10" text-anchor="middle">Filter SKB • ±7,1 km</text>
+            <text x="874" y="135" fill="${hrm.badge}" font-size="10.5" font-weight="800" text-anchor="middle">${hrm.fs.text}</text>
           </g>
+
+          <!-- Top Lane Labels (y=154..178, Clear of Boxes & Road) -->
+          <rect x="526" y="155" width="90" height="21" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.5"/>
+          <text x="571" y="169" fill="#fbbf24" font-size="10" font-weight="800" text-anchor="middle">↙ Ke Pusri</text>
+
+          <rect x="702" y="155" width="96" height="21" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.5"/>
+          <text x="750" y="169" fill="#fbbf24" font-size="10" font-weight="800" text-anchor="middle">← Estafet</text>
+
+          <text x="962" y="170" fill="#cbd5e1" font-size="10" font-weight="800" text-anchor="end">SURABAYA / SITUBONDO →</text>
+
+          <!-- Bottom Lane Labels (y=216..240, Clear of Road & Boxes) -->
+          <text x="18" y="232" fill="#cbd5e1" font-size="10" font-weight="800">← KOTA BWI</text>
+
+          <rect x="182" y="217" width="88" height="21" rx="10" fill="#052e16" stroke="#4ade80" stroke-opacity="0.6"/>
+          <text x="226" y="231" fill="#4ade80" font-size="10" font-weight="800" text-anchor="middle">ASDP →</text>
+
+          <rect x="404" y="217" width="112" height="21" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.5"/>
+          <text x="460" y="231" fill="#fbbf24" font-size="10" font-weight="800" text-anchor="middle">← Ke Bulusan</text>
+
+          <text x="867" y="232" fill="#93c5fd" font-size="10" font-weight="800" text-anchor="middle">KHUSUS MOBIL PRIBADI (R4)</text>
+
+          <!-- BULUSAN (Bottom Left) -->
+          <g class="corridor-node" data-action="inspect-pos-map" data-bz="BLS">
+            <rect x="18" y="248" width="166" height="110" rx="10" fill="${bls.fill}" stroke="${bls.stroke}" stroke-width="2.5"/>
+            <text x="101" y="272" fill="#fff" font-size="12" font-weight="900" text-anchor="middle">B • BULUSAN</text>
+            <text x="101" y="299" fill="${bls.badge}" font-size="18" font-weight="900" text-anchor="middle">${bls.st.totalActive}/${bls.st.cap}</text>
+            <text x="101" y="320" fill="#cbd5e1" font-size="10" text-anchor="middle">Siap Muat • ±500 m</text>
+            <text x="101" y="341" fill="${bls.badge}" font-size="10.5" font-weight="800" text-anchor="middle">${bls.fs.text}</text>
+          </g>
+
+          <!-- LCM -->
+          <rect x="198" y="258" width="56" height="90" rx="8" fill="#172554" stroke="#64748b" stroke-width="1.5"/>
+          <text x="226" y="308" fill="#cbd5e1" font-size="12" font-weight="900" text-anchor="middle">LCM</text>
+
+          <!-- ASDP KETAPANG -->
+          <rect x="268" y="248" width="184" height="110" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="360" y="272" fill="#fbbf24" font-size="12" font-weight="900" text-anchor="middle">⚓ ASDP KETAPANG</text>
+          <text x="360" y="295" fill="#fff" font-size="11.5" font-weight="800" text-anchor="middle">STATUS: ${state.ops.portStatus}</text>
+          <text x="360" y="317" fill="#cbd5e1" font-size="10.5" text-anchor="middle">Masuk Kapal: ${metrics.totalDeparted} unit</text>
+          <text x="360" y="338" fill="#93c5fd" font-size="10.5" text-anchor="middle">${state.ops.activeVessels} Kapal • ${state.ops.activeDocks} Dermaga</text>
+          ${exitGateClosed ? '<circle cx="360" cy="196" r="10" fill="#ef4444" stroke="#fff" stroke-width="2"/><text x="360" y="200" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">✕</text>' : ''}
+
+          <!-- PT. PUSRI -->
+          <g class="corridor-node" data-action="inspect-pos-map" data-bz="PSR">
+            <rect x="466" y="248" width="174" height="110" rx="10" fill="${psr.fill}" stroke="${psr.stroke}" stroke-width="2.5"/>
+            <text x="553" y="272" fill="#fff" font-size="12" font-weight="900" text-anchor="middle">P • PT. PUSRI</text>
+            <text x="553" y="299" fill="${psr.badge}" font-size="18" font-weight="900" text-anchor="middle">${psr.st.totalActive}/${psr.st.cap}</text>
+            <text x="553" y="320" fill="#cbd5e1" font-size="10" text-anchor="middle">Logistik • ±1,6 km</text>
+            <text x="553" y="341" fill="${psr.badge}" font-size="10.5" font-weight="800" text-anchor="middle">${psr.fs.text}</text>
+          </g>
+
+          <!-- Flow Badge GWD -> ASDP -->
+          <rect x="652" y="292" width="108" height="22" rx="11" fill="#0f2942" stroke="#38bdf8" stroke-opacity="0.5"/>
+          <text x="706" y="307" fill="#93c5fd" font-size="10" font-weight="800" text-anchor="middle">← R4 ke ASDP</text>
 
           <!-- GRAND WATU DODOL / GWD (Bottom Right, Kiri Jalan) -->
           <g class="corridor-node" data-action="inspect-pos-map" data-bz="GWD">
-            <rect x="576" y="254" width="154" height="86" rx="10" fill="${gwd.fill}" stroke="${gwd.stroke}" stroke-width="2.5"/>
-            <text x="653" y="274" fill="#fff" font-size="11.5" font-weight="900" text-anchor="middle">G • GWD (R4/KK)</text>
-            <text x="653" y="297" fill="${gwd.badge}" font-size="16" font-weight="900" text-anchor="middle">${gwd.st.totalActive}/${gwd.st.cap}</text>
-            <text x="653" y="314" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Mobil Pribadi • EV &lt;50%</text>
-            <text x="653" y="330" fill="${gwd.badge}" font-size="10" font-weight="800" text-anchor="middle">${gwd.fs.text}</text>
+            <rect x="772" y="248" width="190" height="110" rx="10" fill="${gwd.fill}" stroke="${gwd.stroke}" stroke-width="2.5"/>
+            <text x="867" y="272" fill="#fff" font-size="12" font-weight="900" text-anchor="middle">G • GWD (R4 / KK)</text>
+            <text x="867" y="299" fill="${gwd.badge}" font-size="18" font-weight="900" text-anchor="middle">${gwd.st.totalActive}/${gwd.st.cap}</text>
+            <text x="867" y="320" fill="#cbd5e1" font-size="10" text-anchor="middle">Mobil Pribadi • EV &lt;50%</text>
+            <text x="867" y="341" fill="${gwd.badge}" font-size="10.5" font-weight="800" text-anchor="middle">${gwd.fs.text}</text>
           </g>
 
-          <!-- Relay Arrows (Estafet Flow) -->
-          <text x="720" y="164" fill="#fbbf24" font-size="11" font-weight="900" text-anchor="middle">← Estafet</text>
-          <text x="530" y="176" fill="#fbbf24" font-size="11" font-weight="900" text-anchor="middle">↙ Pusri</text>
-          <text x="355" y="210" fill="#fbbf24" font-size="10.5" font-weight="900" text-anchor="middle">← Ke Bulusan</text>
-          <text x="166" y="210" fill="#4ade80" font-size="10.5" font-weight="900" text-anchor="middle">ASDP →</text>
+          <!-- Footer Legend -->
+          <text x="490" y="388" fill="#94a3b8" font-size="10.5" font-weight="600" text-anchor="middle">🟢 Lancar   •   🟡 Hampir Penuh   •   🔴 Penuh / Antre &gt;3 Jam   •   Ketuk kotak Pos untuk detail</text>
         </svg>
       </div>
     </section>
