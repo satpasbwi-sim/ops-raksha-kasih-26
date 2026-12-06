@@ -568,13 +568,15 @@ export function parseVoiceCommand(transcript, isGwd = false, isHrm = false) {
   const isHold = isHrm && /(tahan|larang|kamuflase|stop)/.test(raw);
 
   // Tentukan kategori
-  let kind = isGwd ? 'PENUMPANG' : 'REGULER';
-  if (/(prioritas|sembako|bbm|hijau|beras)/.test(raw)) kind = 'HIJAU';
+  let kind = 'CAMPUR';
+  if (/(campur|semua|acak)/.test(raw)) kind = isOut ? 'ANY' : 'CAMPUR';
+  else if (/(prioritas|sembako|bbm|hijau|beras)/.test(raw)) kind = 'HIJAU';
   else if (/(listrik|ev)/.test(raw)) kind = 'EV';
   else if (/(mobil|pribadi|penumpang|bus|kecil)/.test(raw)) kind = 'PENUMPANG';
   else if (isHold) kind = 'TAHAN';
   else if (/(reguler|truk|umum)/.test(raw)) kind = 'REGULER';
-  else if (isOut && !isGwd) kind = 'ANY';
+  else if (isOut) kind = 'ANY';
+  else if (isGwd) kind = 'CAMPUR';
 
   if (!units || units < 1) {
     // Jika menyebut aksi jelas tanpa angka, anggap 1 unit

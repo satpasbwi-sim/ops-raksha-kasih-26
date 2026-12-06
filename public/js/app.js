@@ -51,7 +51,7 @@ const ui = {
   fieldMode: 'IN', // 'IN' | 'OUT' | 'PHYS'
   outFilter: 'ANY', // 'ANY' | 'HIJAU' | 'REGULER' | 'PENUMPANG'
   deferredInstallPrompt: null,
-  selectedKind: 'HIJAU', // 'HIJAU' | 'REGULER' | 'TAHAN' | 'PENUMPANG' | 'EV'
+  selectedKind: 'CAMPUR', // 'CAMPUR' | 'HIJAU' | 'REGULER' | 'TAHAN' | 'PENUMPANG' | 'EV'
   helperVehicle: 'Gol. Vb',
   helperDir: 'UTARA',
   lastPreCallCount: 0,
@@ -74,9 +74,7 @@ function getRole() {
 
 function setDefaultKindForRole(role) {
   if (!role || !role.bz) return;
-  if (role.bz === 'GWD') ui.selectedKind = 'PENUMPANG';
-  else if (role.bz === 'HRM') ui.selectedKind = 'HIJAU';
-  else ui.selectedKind = 'REGULER';
+  ui.selectedKind = 'CAMPUR';
 }
 
 function showToast(msg, type = 'info', undoEntryId = null) {
@@ -346,13 +344,19 @@ function renderFieldPosMainTab(role, state, metrics) {
 
       ${ui.fieldMode === 'IN' ? `
         <!-- MODE MASUK -->
-        <div class="chip-row ${isHrm ? 'cols-3' : 'cols-2'} mb-8">
+        <div class="chip-row ${isHrm ? 'cols-2' : 'cols-3'} mb-8">
+          <button type="button" class="chip-btn ${ui.selectedKind === 'CAMPUR' ? 'active-amber' : ''}" data-action="pick-kind" data-val="CAMPUR">
+            <span>🔀 Campur / Semua</span>
+            <span style="font-size:11px;font-weight:600;opacity:0.85">Acak / Masuk Cepat</span>
+          </button>
           ${isGwd ? `
             <button type="button" class="chip-btn ${ui.selectedKind === 'PENUMPANG' ? 'active' : ''}" data-action="pick-kind" data-val="PENUMPANG">
-              <span>🚗 Mobil Pribadi / Bus</span>
+              <span>🚗 Mobil / Bus</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">Kendaraan Kecil</span>
             </button>
             <button type="button" class="chip-btn ${ui.selectedKind === 'EV' ? 'active-green' : ''}" data-action="pick-kind" data-val="EV">
-              <span>⚡ Mobil Listrik (EV &lt;50%)</span>
+              <span>⚡ Mobil Listrik</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">EV Baterai &lt;50%</span>
             </button>
           ` : `
             <button type="button" class="chip-btn ${ui.selectedKind === 'HIJAU' ? 'active-green' : ''}" data-action="pick-kind" data-val="HIJAU">
@@ -985,15 +989,16 @@ async function quickAddVehicles(role, units, plateInfo = '', extraChecks = {}) {
   const cardType =
     kind === 'HIJAU' ? 'HIJAU' :
     kind === 'TAHAN' ? 'TAHAN' :
-    (kind === 'PENUMPANG' || kind === 'EV') ? 'PENUMPANG' : 'REGULER';
+    (kind === 'PENUMPANG' || kind === 'EV' || (kind === 'CAMPUR' && bzCode === 'GWD')) ? 'PENUMPANG' : 'REGULER';
 
   const category =
+    kind === 'CAMPUR' ? 'Campur / Semua (Masuk Cepat)' :
     kind === 'HIJAU' ? 'Truk Prioritas (Sembako/BBM)' :
     kind === 'TAHAN' ? 'Ditahan SKB (Non-Prioritas)' :
     kind === 'EV' ? 'Mobil Listrik EV (<50%)' :
     kind === 'PENUMPANG' ? 'Mobil Pribadi / Penumpang' : 'Truk Reguler';
 
-  const golongan = (kind === 'PENUMPANG' || kind === 'EV') ? 'Gol. IVa' : 'Gol. VII';
+  const golongan = (kind === 'PENUMPANG' || kind === 'EV' || (kind === 'CAMPUR' && bzCode === 'GWD')) ? 'Gol. IVa' : 'Gol. VII';
 
   const res = await store.addQueueEntry({
     bz: bzCode,
