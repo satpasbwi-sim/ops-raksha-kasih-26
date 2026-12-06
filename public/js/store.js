@@ -1052,14 +1052,65 @@ class OpsDataStore {
     if (!existing) return;
     const updated = { ...existing, status };
     delete updated.id;
+    const idx = this.state.warnings.findIndex((w) => w.id === id);
+    if (idx >= 0) this.state.warnings[idx] = { id, ...updated };
     if (this.mode === 'FIREBASE') {
+      this._notify();
       const { db, fs } = this.fb;
-      await fs.setDoc(fs.doc(db, 'early_warnings', id), updated);
+      fs.setDoc(fs.doc(db, 'early_warnings', id), updated).catch((e) => console.warn('Warning update sync err:', e));
     } else {
-      const idx = this.state.warnings.findIndex((w) => w.id === id);
-      this.state.warnings[idx] = { id, ...updated };
       this._saveLocalState();
     }
+  }
+
+  /**
+   * Catatan Petugas Opsional per Pos — tersinkron real-time ke seluruh pos lain & Posko Terpadu.
+   * Disimpan melalui koleksi early_warnings (mematuhi firestore.rules tanpa ubah skema).
+   */
+  async addPosNote(bzCode, noteText, reportedBy) {
+    const clean = String(noteText || '').trim().slice(0, 300);
+    if (!clean) throw new Error('Isi catatan terlebih dahulu.');
+    const now = Date.now();
+    const id = `note-${bzCode}-${now}-${Math.random().toString(36).slice(2, 6)}`;
+    const payload = {
+      source: 'SITUBONDO',
+      sourceLabel: `CATATAN_POS:${bzCode}`,
+      estVehicles: 1,
+      vehicleType: 'CATATAN_PETUGAS',
+      etaMinutes: 30,
+      reportedAt: now,
+      etaAt: now,
+      status: 'AKTIF',
+      note: clean,
+      reportedBy: String(reportedBy || `Pos ${bzCode}`).slice(0, 80),
+      createdByUid: this.uid
+    };
+
+    this.state.warnings.unshift({ id, ...payload });
+    if (this.mode === 'FIREBASE') {
+      this._notify();
+      const { db, fs } = this.fb;
+      fs.setDoc(fs.doc(db, 'early_warnings', id), payload).catch((e) => console.warn('PosNote sync err:', e));
+    } else {
+      this._saveLocalState();
+    }
+
+    this._sendToSheetsWebhook('CATATAN_POS', {
+      cardCode: `INFO-${bzCode}`,
+      bz: bzCode,
+      cardType: 'INFO',
+      category: 'Catatan Petugas Pos',
+      units: 0,
+      status: 'AKTIF',
+      target: 'SEMUA POS',
+      officerPos: reportedBy || bzCode,
+      note: clean
+    });
+    return { id, ...payload };
+  }
+
+  async clearPosNote(id) {
+    await this.updateEarlyWarningStatus(id, 'SELESAI');
   }
 
   async resetLocalDemo(empty = false) {

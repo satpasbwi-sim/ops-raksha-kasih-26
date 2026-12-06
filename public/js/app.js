@@ -148,6 +148,17 @@ function generateSimplePosWaReport(role, state, metrics) {
   ].filter((x) => x !== null).join('\n');
 }
 
+function getActivePosNotes(state, bzCode = null) {
+  return (state.warnings || [])
+    .filter((w) => w.status === 'AKTIF' && String(w.sourceLabel || '').startsWith('CATATAN_POS:'))
+    .map((w) => ({
+      ...w,
+      bz: String(w.sourceLabel).replace('CATATAN_POS:', '').trim()
+    }))
+    .filter((w) => !bzCode || w.bz === bzCode)
+    .sort((a, b) => (b.reportedAt || 0) - (a.reportedAt || 0));
+}
+
 /* ===================== TOPBAR ===================== */
 
 function renderTopbar(role, status) {
@@ -157,7 +168,7 @@ function renderTopbar(role, status) {
   return `
     <header class="topbar">
       <div class="topbar-brand">
-        <img src="./icons/icon.svg" alt="Satlantas" />
+        <img src="./icons/icon-192.png" alt="Logo Operasi Raksha Kasih" style="border-radius:10px" />
         <div style="min-width:0">
           <div class="topbar-title">${role ? escapeHtml(role.name) : "Satlantas Polresta Banyuwangi"}</div>
           <div class="topbar-sub">
@@ -188,7 +199,8 @@ function renderRolePicker(state, metrics, status) {
     ${renderTopbar(null, status)}
     <main class="main-content" style="max-width:680px">
       <section class="role-hero">
-        <h1>Ops Raksha Kasih '26</h1>
+        <img src="./icons/icon-192.png" alt="Logo Operasi Raksha Kasih" width="76" height="76" style="border-radius:18px;margin-bottom:8px;box-shadow:0 6px 20px rgba(0,0,0,0.45)" />
+        <h1>Operasi Raksha Kasih</h1>
         <p>Pilih <strong>pos tempat Anda bertugas</strong> hari ini (cukup 1 ketukan, langsung masuk):</p>
       </section>
 
@@ -339,11 +351,11 @@ function renderFieldPosMainTab(role, state, metrics) {
         <div class="text-sm text-muted mb-8" style="text-align:center">Terakhir terdengar: <em>"${escapeHtml(ui.lastVoiceHeard)}"</em></div>
       ` : ''}
 
-      <!-- 3 Mode Cepat: Masuk | Keluar / Geser | Isi Fisik (%) -->
+      <!-- 3 Mode Cepat: Masuk | Keluar/Geser | Isi Fisik -->
       <div class="mode-tabs">
         <button type="button" class="mode-tab ${ui.fieldMode === 'IN' ? 'active-in' : ''}" data-action="set-field-mode" data-val="IN">➕ Masuk</button>
-        <button type="button" class="mode-tab ${ui.fieldMode === 'OUT' ? 'active-out' : ''}" data-action="set-field-mode" data-val="OUT">➖ Keluar / Geser</button>
-        <button type="button" class="mode-tab ${ui.fieldMode === 'PHYS' ? 'active-phys' : ''}" data-action="set-field-mode" data-val="PHYS">⏱️ Isi Fisik (%)</button>
+        <button type="button" class="mode-tab ${ui.fieldMode === 'OUT' ? 'active-out' : ''}" data-action="set-field-mode" data-val="OUT">➖ Keluar/Geser</button>
+        <button type="button" class="mode-tab ${ui.fieldMode === 'PHYS' ? 'active-phys' : ''}" data-action="set-field-mode" data-val="PHYS">⏱️ Isi Fisik</button>
       </div>
 
       ${ui.fieldMode === 'IN' ? `
@@ -390,22 +402,22 @@ function renderFieldPosMainTab(role, state, metrics) {
         <!-- MODE KELUAR ACAK / SEBAGIAN (OTOMATIS POTONG FIFO) -->
         <div class="banner banner-info mb-8" style="padding:9px 12px;font-size:12.5px">
           <div class="banner-text">
-            <strong>Keluar Acak / Sebagian:</strong> Pilih jenis yang keluar gerbang lalu ketuk jumlahnya. Sistem otomatis memotong antrean terlama (FIFO) dan memindahkannya ke <strong>${escapeHtml(nextDest)}</strong>.
+            <strong>Keluar / Geser Cepat:</strong> Pilih jenis yang keluar gerbang lalu ketuk jumlahnya. Otomatis potong antrean terlama (FIFO) → <strong>${escapeHtml(nextDest)}</strong>.
           </div>
         </div>
         ${!isGwd ? `
-          <div class="chip-row cols-3 mb-8">
+          <div class="chip-row cols-3 keep-row mb-8">
             <button type="button" class="chip-btn ${ui.outFilter === 'ANY' ? 'active-amber' : ''}" data-action="pick-out-filter" data-val="ANY">
-              <span>🔀 Campur / Semua</span>
-              <span style="font-size:11px;font-weight:600;opacity:0.85">Terlama dulu</span>
+              <span>🔀 Campur</span>
+              <span style="font-size:10.5px;font-weight:600;opacity:0.85">Terlama</span>
             </button>
             <button type="button" class="chip-btn ${ui.outFilter === 'HIJAU' ? 'active-green' : ''}" data-action="pick-out-filter" data-val="HIJAU">
               <span>🟢 Prioritas</span>
-              <span style="font-size:11px;font-weight:600;opacity:0.85">Kartu Hijau</span>
+              <span style="font-size:10.5px;font-weight:600;opacity:0.85">Sembako</span>
             </button>
             <button type="button" class="chip-btn ${ui.outFilter === 'REGULER' ? 'active' : ''}" data-action="pick-out-filter" data-val="REGULER">
-              <span>🔵 Truk Reguler</span>
-              <span style="font-size:11px;font-weight:600;opacity:0.85">Muatan Umum</span>
+              <span>🔵 Reguler</span>
+              <span style="font-size:10.5px;font-weight:600;opacity:0.85">Umum</span>
             </button>
           </div>
         ` : ''}
@@ -434,6 +446,7 @@ function renderFieldPosMainTab(role, state, metrics) {
           <input type="number" id="phys-custom-units" class="input" style="flex:1" min="0" max="2000" value="${st.totalActive}" placeholder="Atau ketik taksiran unit fisik..." />
           <button type="submit" class="btn btn-primary">✓ Sesuaikan</button>
         </form>
+        <button type="button" class="btn btn-green btn-block mt-12" data-action="open-pos-wa">📲 Lapor WA Kondisi Pos Ini</button>
       `}
 
       ${store.getStatus().lastUndo ? `
@@ -443,16 +456,12 @@ function renderFieldPosMainTab(role, state, metrics) {
       ` : ''}
     </section>
 
-    <!-- KARTU 3: CATATAN MASUK (MODE MASUK) / ANTREAN SIAP DILEPAS & GESER (MODE KELUAR) -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">${ui.fieldMode === 'OUT' ? `➡ Antrean Siap Dilepas / Geser (${activeList.length})` : `📋 Catatan Parkir di Pos Ini (${activeList.length})`}</h2>
-        <button class="btn btn-sm btn-green" data-action="open-pos-wa">📲 Lapor WA</button>
-      </div>
-
-      ${activeList.length === 0 ? `
-        <div class="banner banner-success" style="margin-bottom:0">✅ Kantung parkir ${escapeHtml(bz.shortName)} sedang kosong / lancar.</div>
-      ` : `
+    ${ui.fieldMode === 'OUT' && activeList.length > 0 ? `
+      <!-- ANTREAN SIAP DILEPAS / GESER (KHUSUS MODE KELUAR) -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">➡ Antrean Siap Dilepas / Geser (${activeList.length})</h2>
+        </div>
         <div class="queue-list">
           ${activeList.map((e) => {
             const waitMin = minutesSince(e.enteredAt, now);
@@ -470,34 +479,86 @@ function renderFieldPosMainTab(role, state, metrics) {
                     ${overAging ? `<span class="pill pill-red">⚠️ >3 JAM</span>` : ''}
                     ${isTahan ? `<span class="pill pill-red">🛑 DITAHAN</span>` : ''}
                   </div>
-                  <div class="flex-gap">
-                    <span class="text-sm font-mono"><strong>${formatDuration(waitMin)}</strong></span>
-                    ${ui.fieldMode !== 'OUT' ? `<button class="btn btn-outline btn-sm" data-action="delete-entry" data-id="${e.id}" title="Hapus jika salah input">🗑</button>` : ''}
-                  </div>
+                  <span class="text-sm font-mono"><strong>${formatDuration(waitMin)}</strong></span>
                 </div>
                 <div class="text-sm text-muted">
                   ${escapeHtml(e.category)} • Masuk ${formatTimeWIB(e.enteredAt)}
                 </div>
-                ${ui.fieldMode === 'OUT' ? `
-                  <div class="queue-actions">
-                    ${!isTahan ? `
-                      <button class="btn btn-green" style="flex:1" data-action="relay-entry" data-id="${e.id}">
-                        ${bz.nextBz === 'ASDP' ? '🚢 MASUK PELABUHAN ASDP' : `➡ GESER KE ${escapeHtml(nextDest)}`}
-                      </button>
-                    ` : `
-                      <button class="btn btn-amber" style="flex:1" data-action="release-held" data-id="${e.id}">
-                        ✅ Bebaskan Masuk Antrean
-                      </button>
-                    `}
-                    <button class="btn btn-outline btn-sm" data-action="delete-entry" data-id="${e.id}" title="Hapus jika salah input">🗑</button>
-                  </div>
-                ` : ''}
+                <div class="queue-actions">
+                  ${!isTahan ? `
+                    <button class="btn btn-green" style="flex:1" data-action="relay-entry" data-id="${e.id}">
+                      ${bz.nextBz === 'ASDP' ? '🚢 MASUK PELABUHAN ASDP' : `➡ GESER KE ${escapeHtml(nextDest)}`}
+                    </button>
+                  ` : `
+                    <button class="btn btn-amber" style="flex:1" data-action="release-held" data-id="${e.id}">
+                      ✅ Bebaskan Masuk Antrean
+                    </button>
+                  `}
+                  <button class="btn btn-outline btn-sm" data-action="delete-entry" data-id="${e.id}" title="Hapus jika salah input">🗑</button>
+                </div>
               </div>
             `;
           }).join('')}
         </div>
-      `}
-    </section>
+      </section>
+    ` : ''}
+
+    <!-- KARTU 3: CATATAN PETUGAS DI POS INI (OPSIONAL & TERPANTAU LINTAS POS) -->
+    ${(() => {
+      const myNotes = getActivePosNotes(state, bzCode);
+      const otherNotes = getActivePosNotes(state).filter((n) => n.bz !== bzCode);
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">📝 Catatan Petugas di Pos Ini (Opsional)</h2>
+              <div class="card-sub">Informasi situasi/kendala pos ini — otomatis terbaca oleh pos lain &amp; Posko Terpadu.</div>
+            </div>
+          </div>
+
+          <form id="pos-note-form" class="flex-gap mb-8">
+            <input type="text" id="pos-note-input" class="input" style="flex:1" maxlength="280" placeholder="Tulis info pos (mis. truk mogok, hujan deras, antrean meluber)..." />
+            <button type="submit" class="btn btn-primary">💾 Kirim</button>
+          </form>
+
+          ${myNotes.length > 0 ? `
+            <div class="queue-list mb-8">
+              ${myNotes.map((n) => `
+                <div class="queue-item siaga">
+                  <div class="flex-between">
+                    <strong class="text-sm">📌 Info Pos ${escapeHtml(bz.shortName)} • ${formatTimeWIB(n.reportedAt)}</strong>
+                    <button type="button" class="btn btn-outline btn-sm" data-action="clear-pos-note" data-id="${n.id}">✓ Selesai</button>
+                  </div>
+                  <div class="text-sm">${escapeHtml(n.note)}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="text-sm text-muted">Belum ada catatan kendala aktif di Pos ${escapeHtml(bz.shortName)}.</div>
+          `}
+
+          ${otherNotes.length > 0 ? `
+            <div class="mt-12">
+              <div class="text-sm" style="font-weight:800;margin-bottom:6px;color:var(--gold)">📡 Pantauan Catatan Pos Lain (${otherNotes.length})</div>
+              <div class="queue-list">
+                ${otherNotes.map((n) => {
+                  const otherBz = BUFFER_ZONES[n.bz];
+                  return `
+                    <div class="queue-item" style="border-left:4px solid var(--gold)">
+                      <div class="flex-between text-sm">
+                        <strong>${otherBz ? `Pos ${escapeHtml(otherBz.shortName)}` : escapeHtml(n.reportedBy)}</strong>
+                        <span class="text-muted">${formatTimeWIB(n.reportedAt)}</span>
+                      </div>
+                      <div class="text-sm">${escapeHtml(n.note)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    })()}
   `;
 }
 
@@ -704,6 +765,11 @@ function renderAllPosSimpleTab(state, metrics) {
                 <span>Terisi: <strong>${st.totalActive} / ${st.cap}</strong> (${st.occupancyPct}%)</span>
                 <span>Siap Jalan: <strong>${st.siagaUnits}</strong></span>
               </div>
+              ${getActivePosNotes(state, code).map((n) => `
+                <div class="banner banner-warn mt-8" style="margin-bottom:0;padding:7px 10px;font-size:12px">
+                  <div class="banner-text"><strong>📝 ${formatTimeWIB(n.reportedAt)}:</strong> ${escapeHtml(n.note)}</div>
+                </div>
+              `).join('')}
             </div>
           `;
         }).join('')}
@@ -852,6 +918,11 @@ function renderPoskoMainTab(state, metrics) {
                 <span><strong>${st.totalActive}/${st.cap}</strong></span>
               </div>
               <div class="text-sm text-muted">Paling lama menunggu: <strong>${formatDuration(st.maxWaitMin)}</strong></div>
+              ${getActivePosNotes(state, code).map((n) => `
+                <div class="banner banner-warn mt-8" style="margin-bottom:0;padding:6px 9px;font-size:12px">
+                  <div class="banner-text"><strong>📝 ${formatTimeWIB(n.reportedAt)}:</strong> ${escapeHtml(n.note)}</div>
+                </div>
+              `).join('')}
               <button class="btn btn-sm btn-gold btn-block mt-8" data-action="quick-precall-bz" data-bz="${code}">📣 Panggil Pos ${escapeHtml(bz.shortName)}</button>
             </div>
           `;
@@ -1424,6 +1495,12 @@ document.addEventListener('click', async (ev) => {
       return;
     }
 
+    if (action === 'clear-pos-note') {
+      await store.clearPosNote(btn.dataset.id);
+      showToast('✓ Catatan pos ditandai selesai.', 'info');
+      return;
+    }
+
     if (action === 'delete-entry') {
       const removed = await store.deleteQueueEntry(btn.dataset.id);
       if (removed) {
@@ -1584,6 +1661,21 @@ document.addEventListener('submit', async (ev) => {
       playAlertBeep('info');
       speakIndonesian(`Jumlah fisik Pos ${BUFFER_ZONES[role.bz].shortName} disesuaikan menjadi ${target} unit.`, ui.voiceEnabled, [80]);
       showToast(`✓ Jumlah fisik disesuaikan menjadi ${target} unit.`, 'success');
+      return;
+    }
+
+    if (form.id === 'pos-note-form') {
+      const role = getRole();
+      if (!role || !role.bz) return;
+      const inputEl = document.getElementById('pos-note-input');
+      const text = (inputEl?.value || '').trim();
+      if (!text) {
+        showToast('Ketik catatan situasi pos terlebih dahulu.', 'info');
+        return;
+      }
+      await store.addPosNote(role.bz, text, role.name);
+      if (inputEl) inputEl.value = '';
+      showToast('📝 Catatan petugas terkirim & terpantau semua pos!', 'success');
       return;
     }
 

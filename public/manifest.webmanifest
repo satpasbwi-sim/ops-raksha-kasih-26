@@ -1,7 +1,7 @@
 {
-  "name": "Pantau Raksha Kasih '26 — 5 Buffer Zone Ketapang",
-  "short_name": "RakshaKasih26",
-  "description": "PWA Pengendalian Antrean Global 5 Buffer Zone, Kartu ASDP & 3 Lintasan Penyeberangan Nataru 2026/2027 — Satlantas Polresta Banyuwangi.",
+  "name": "Pantau Raksha Kasih — 5 Buffer Zone Ketapang",
+  "short_name": "Raksha Kasih",
+  "description": "PWA Pengendalian Antrean Global 5 Buffer Zone, Kartu ASDP & 3 Lintasan Penyeberangan — Satlantas Polresta Banyuwangi.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -22,12 +22,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ],
   "shortcuts": [
