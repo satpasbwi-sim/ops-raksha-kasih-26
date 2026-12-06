@@ -569,7 +569,7 @@ function renderCorridorMapCard(state, metrics, allowExitToggle = false) {
 
           <!-- Direction Labels -->
           <text x="22" y="164" fill="#cbd5e1" font-size="10.5" font-weight="800">← KOTA BWI</text>
-          <text x="898" y="295" fill="#cbd5e1" font-size="10.5" font-weight="800" text-anchor="end">ARAH SURABAYA / SITUBONDO →</text>
+          <text x="904" y="294" fill="#cbd5e1" font-size="10" font-weight="800" text-anchor="end">SURABAYA / SITUBONDO →</text>
 
           <!-- Simp 3 Farly & KP3 -->
           <rect x="14" y="112" width="84" height="32" rx="7" fill="${exitGateClosed ? '#7f1d1d' : '#1e3a8a'}" stroke="${exitGateClosed ? '#ef4444' : '#60a5fa'}" stroke-width="2"/>
