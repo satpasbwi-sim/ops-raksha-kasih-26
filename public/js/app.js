@@ -261,13 +261,13 @@ function renderFieldPosMainTab(role, state, metrics) {
   return `
     ${state.ops.weatherAlert ? `
       <div class="banner banner-danger">
-        <div><strong>⛈️ CUACA BURUK / KAPAL TUNDA!</strong> ${isGwd ? 'Jika GWD penuh, alihkan mobil ke UPPKB Watudodol.' : 'Tahan pelepasan & tunggu arahan HT Posko.'}</div>
+        <div class="banner-text"><strong>⛈️ CUACA BURUK / KAPAL TUNDA!</strong> ${isGwd ? 'Jika GWD penuh, alihkan mobil ke UPPKB Watudodol.' : 'Tahan pelepasan & tunggu arahan HT Posko.'}</div>
       </div>
     ` : ''}
 
     ${siagaList.length > 0 ? `
       <div class="banner banner-danger">
-        <div>
+        <div class="banner-text">
           <strong>📣 PERINTAH POSKO: LEPAS SEKARANG!</strong><br/>
           Berangkatkan <strong>${siagaList.reduce((s, e) => s + Number(e.units), 0)} unit</strong> menuju <strong>${escapeHtml(nextDest)}</strong>.
         </div>
@@ -281,7 +281,7 @@ function renderFieldPosMainTab(role, state, metrics) {
           <h2 class="card-title" style="font-size:18px">🅿️ ${escapeHtml(role.name)}</h2>
           <div class="text-sm text-muted">Arah selanjutnya: <strong>${escapeHtml(nextDest)}</strong> (${bz.distance})</div>
         </div>
-        <span class="pill pill-${fs.tone}" style="font-size:13px;padding:5px 11px">${fs.text}</span>
+        <span class="pill pill-${fs.tone}" style="font-size:12.5px;padding:5px 11px">${fs.text}</span>
       </div>
 
       <div class="progress-track">
@@ -290,23 +290,23 @@ function renderFieldPosMainTab(role, state, metrics) {
 
       <div class="big-stat-box">
         <div class="big-stat">
-          <div class="big-stat-num">${st.totalActive}<span style="font-size:15px;color:var(--text-muted)">/${st.cap}</span></div>
+          <div class="big-stat-num">${st.totalActive}<span class="big-stat-sub">/${st.cap}</span></div>
           <div class="big-stat-lbl">Terisi (${st.occupancyPct}%)</div>
         </div>
         <div class="big-stat ${st.maxWaitMin >= agingCap ? 'danger' : ''}">
-          <div class="big-stat-num" style="font-size:24px;padding-top:4px">${formatDuration(st.maxWaitMin)}</div>
+          <div class="big-stat-num">${formatDuration(st.maxWaitMin)}</div>
           <div class="big-stat-lbl">${st.maxWaitMin >= agingCap ? '⚠️ SUDAH >3 JAM!' : 'Paling Lama Antre'}</div>
         </div>
       </div>
 
       ${bz.crossingRisk ? `
-        <div class="banner banner-warn mt-8" style="margin-bottom:0;padding:8px 11px;font-size:12.5px">
-          ⚠️ <strong>Posisi Kanan Jalan:</strong> Keluar/masuk konvoi 10–15 truk, hentikan arus 2 arah.
+        <div class="banner banner-warn mt-12" style="margin-bottom:0">
+          <div class="banner-text">⚠️ <strong>Posisi Kanan Jalan:</strong> Keluar/masuk konvoi 10–15 truk, hentikan arus 2 arah.</div>
         </div>
       ` : ''}
       ${isGwd ? `
-        <div class="banner banner-info mt-8" style="margin-bottom:0;padding:8px 11px;font-size:12.5px">
-          ⚡ <strong>Ingat:</strong> Baterai mobil listrik (EV) wajib <strong>&lt;50%</strong>. Jika GWD penuh → alihkan ke <strong>UPPKB Watudodol</strong>.
+        <div class="banner banner-info mt-12" style="margin-bottom:0">
+          <div class="banner-text">⚡ <strong>Ingat:</strong> Baterai mobil listrik (EV) wajib <strong>&lt;50%</strong>. Jika GWD penuh → alihkan ke <strong>UPPKB Watudodol</strong>.</div>
         </div>
       ` : ''}
     </section>
@@ -319,24 +319,27 @@ function renderFieldPosMainTab(role, state, metrics) {
       </div>
 
       <!-- Langkah 1: Pilih Jenis -->
-      <div class="chip-row mb-8">
+      <div class="chip-row ${isHrm ? 'cols-3' : 'cols-2'} mb-8">
         ${isGwd ? `
           <button type="button" class="chip-btn ${ui.selectedKind === 'PENUMPANG' ? 'active' : ''}" data-action="pick-kind" data-val="PENUMPANG">
-            🚗 Mobil Pribadi / Bus
+            <span>🚗 Mobil Pribadi / Bus</span>
           </button>
           <button type="button" class="chip-btn ${ui.selectedKind === 'EV' ? 'active-green' : ''}" data-action="pick-kind" data-val="EV">
-            ⚡ Mobil Listrik (EV &lt;50%)
+            <span>⚡ Mobil Listrik (EV &lt;50%)</span>
           </button>
         ` : `
           <button type="button" class="chip-btn ${ui.selectedKind === 'HIJAU' ? 'active-green' : ''}" data-action="pick-kind" data-val="HIJAU">
-            🟢 Prioritas (Sembako/BBM)
+            <span>🟢 Prioritas</span>
+            <span style="font-size:11px;font-weight:600;opacity:0.85">Sembako / BBM</span>
           </button>
           <button type="button" class="chip-btn ${ui.selectedKind === 'REGULER' ? 'active' : ''}" data-action="pick-kind" data-val="REGULER">
-            🔵 Truk Reguler
+            <span>🔵 Truk Reguler</span>
+            <span style="font-size:11px;font-weight:600;opacity:0.85">Muatan Umum</span>
           </button>
           ${isHrm ? `
             <button type="button" class="chip-btn ${ui.selectedKind === 'TAHAN' ? 'active-red' : ''}" data-action="pick-kind" data-val="TAHAN">
-              🛑 Tahan (Dilarang SKB)
+              <span>🛑 Tahan SKB</span>
+              <span style="font-size:11px;font-weight:600;opacity:0.85">Dilarang Melintas</span>
             </button>
           ` : ''}
         `}
@@ -495,17 +498,17 @@ function renderSimpleGuideTab() {
       <h2 class="card-title mb-8">🧭 Cek Cepat: Kendaraan Ini Lewat Mana?</h2>
       <div class="field mb-8">
         <label>1. Jenis Kendaraan</label>
-        <div class="chip-row">
-          <button type="button" class="chip-btn ${ui.helperVehicle === 'Gol. Vb' ? 'active' : ''}" data-action="helper-veh" data-val="Gol. Vb">Truk Sedang (Vb/VIb)</button>
-          <button type="button" class="chip-btn ${ui.helperVehicle === 'Gol. VII' ? 'active' : ''}" data-action="helper-veh" data-val="Gol. VII">Tronton Sumbu 3+ (VII–IX)</button>
-          <button type="button" class="chip-btn ${ui.helperVehicle === 'Gol. IVa' ? 'active' : ''}" data-action="helper-veh" data-val="Gol. IVa">Mobil / Bus / Motor</button>
+        <div class="chip-row cols-3">
+          <button type="button" class="chip-btn ${ui.helperVehicle === 'Gol. Vb' ? 'active' : ''}" data-action="helper-veh" data-val="Gol. Vb"><span>Truk Sedang</span><span style="font-size:11px;font-weight:600;opacity:0.85">Gol. Vb / VIb</span></button>
+          <button type="button" class="chip-btn ${ui.helperVehicle === 'Gol. VII' ? 'active' : ''}" data-action="helper-veh" data-val="Gol. VII"><span>Tronton Sumbu 3+</span><span style="font-size:11px;font-weight:600;opacity:0.85">Gol. VII – IX</span></button>
+          <button type="button" class="chip-btn ${ui.helperVehicle === 'Gol. IVa' ? 'active' : ''}" data-action="helper-veh" data-val="Gol. IVa"><span>Penumpang</span><span style="font-size:11px;font-weight:600;opacity:0.85">Mobil / Bus / Motor</span></button>
         </div>
       </div>
       <div class="field">
         <label>2. Datang Dari Arah</label>
-        <div class="chip-row">
-          <button type="button" class="chip-btn ${ui.helperDir === 'UTARA' ? 'active' : ''}" data-action="helper-dir" data-val="UTARA">Situbondo (Utara)</button>
-          <button type="button" class="chip-btn ${ui.helperDir === 'SELATAN' ? 'active' : ''}" data-action="helper-dir" data-val="SELATAN">Jember (Selatan)</button>
+        <div class="chip-row cols-2">
+          <button type="button" class="chip-btn ${ui.helperDir === 'UTARA' ? 'active' : ''}" data-action="helper-dir" data-val="UTARA"><span>Situbondo (Utara)</span></button>
+          <button type="button" class="chip-btn ${ui.helperDir === 'SELATAN' ? 'active' : ''}" data-action="helper-dir" data-val="SELATAN"><span>Jember (Selatan)</span></button>
         </div>
       </div>
       <div class="helper-answer ${ansTone}">
@@ -581,7 +584,7 @@ function renderPoskoMainTab(state, metrics) {
       </div>
       <div class="kpi-card ${metrics.maxWaitGlobal >= ops.params.agingCapMin ? 'danger' : ''}">
         <div class="kpi-label">Tunggu Terlama</div>
-        <div class="kpi-value" style="font-size:24px;padding-top:3px">${formatDuration(metrics.maxWaitGlobal)}</div>
+        <div class="kpi-value">${formatDuration(metrics.maxWaitGlobal)}</div>
         <div class="kpi-meta">Lewat 3 jam: ${metrics.totalOverAging} unit</div>
       </div>
     </div>
@@ -595,10 +598,10 @@ function renderPoskoMainTab(state, metrics) {
             <button class="btn btn-sm btn-outline" data-action="export-csv">📥 Excel/CSV</button>
           </div>
         </div>
-        <div class="chip-row mb-8">
-          <button class="chip-btn ${ops.portStatus === 'HIJAU' ? 'active-green' : ''}" data-action="set-port-status" data-val="HIJAU">🟢 HIJAU<br/><span style="font-size:11px;font-weight:500">Normal</span></button>
-          <button class="chip-btn ${ops.portStatus === 'KUNING' ? 'active-amber' : ''}" data-action="set-port-status" data-val="KUNING">🟡 KUNING<br/><span style="font-size:11px;font-weight:500">Antre ≥1 km</span></button>
-          <button class="chip-btn ${ops.portStatus === 'MERAH' ? 'active-red' : ''}" data-action="set-port-status" data-val="MERAH">🔴 MERAH<br/><span style="font-size:11px;font-weight:500">Antre ≥2 km</span></button>
+        <div class="chip-row cols-3 mb-8">
+          <button class="chip-btn ${ops.portStatus === 'HIJAU' ? 'active-green' : ''}" data-action="set-port-status" data-val="HIJAU"><span>🟢 HIJAU</span><span style="font-size:11px;font-weight:600">Normal</span></button>
+          <button class="chip-btn ${ops.portStatus === 'KUNING' ? 'active-amber' : ''}" data-action="set-port-status" data-val="KUNING"><span>🟡 KUNING</span><span style="font-size:11px;font-weight:600">Antre ≥1 km</span></button>
+          <button class="chip-btn ${ops.portStatus === 'MERAH' ? 'active-red' : ''}" data-action="set-port-status" data-val="MERAH"><span>🔴 MERAH</span><span style="font-size:11px;font-weight:600">Antre ≥2 km</span></button>
         </div>
         <button class="btn btn-sm btn-block ${ops.weatherAlert ? 'btn-red' : 'btn-outline'}" data-action="toggle-weather">
           ⛈️ ${ops.weatherAlert ? 'Matikan Status Cuaca Buruk / Kapal Tunda' : 'Aktifkan Status Cuaca Buruk / Kapal Tunda'}
@@ -790,13 +793,17 @@ function renderAdminSettingsTab(state, status) {
           <h2 class="card-title">☁️ Sinkronisasi Online Antar-HP (Firebase Gratis)</h2>
           <span class="pill pill-${status.mode === 'FIREBASE' ? 'green' : 'amber'}">${status.mode === 'FIREBASE' ? 'ONLINE' : 'LOKAL'}</span>
         </div>
+        <p class="text-sm text-muted mb-8">
+          Tempel langsung cuplikan <code>firebaseConfig</code> dari Firebase Console (format JS maupun JSON langsung diterima). Setelah aktif, klik <strong>Salin Link Auto-Konek</strong> untuk dibagikan ke grup WA 5 Posko agar HP seluruh anggota langsung online tanpa setting manual.
+        </p>
         <form id="firebase-config-form">
           <div class="field mb-8">
-            <label>Tempel Firebase Config JSON</label>
-            <textarea id="fb-config-json" class="textarea font-mono" style="min-height:110px;font-size:12px" placeholder='{"apiKey":"...","projectId":"..."}'>${savedCfg ? escapeHtml(JSON.stringify(savedCfg, null, 2)) : ''}</textarea>
+            <label>Tempel Firebase Config (JS atau JSON)</label>
+            <textarea id="fb-config-json" class="textarea font-mono" style="min-height:115px;font-size:12px" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };'>${savedCfg ? escapeHtml(JSON.stringify(savedCfg, null, 2)) : ''}</textarea>
           </div>
           <div class="flex-gap">
             <button type="submit" class="btn btn-green" style="flex:1">🔌 Aktifkan Online</button>
+            ${savedCfg ? `<button type="button" class="btn btn-gold" style="flex:1" data-action="copy-autoconnect-link">🔗 Salin Link Auto-Konek (WA)</button>` : ''}
             ${savedCfg ? `<button type="button" class="btn btn-outline" data-action="disconnect-fb">Putuskan</button>` : ''}
           </div>
         </form>
@@ -1153,6 +1160,25 @@ document.addEventListener('click', async (ev) => {
       return;
     }
 
+    if (action === 'copy-autoconnect-link') {
+      const cfg = store.getSavedFirebaseConfig();
+      if (!cfg) return;
+      const minimal = {
+        apiKey: cfg.apiKey,
+        authDomain: cfg.authDomain,
+        projectId: cfg.projectId,
+        storageBucket: cfg.storageBucket,
+        messagingSenderId: cfg.messagingSenderId,
+        appId: cfg.appId
+      };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(minimal))));
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const shareUrl = `${baseUrl}?fb=${encoded}`;
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('🔗 Link Auto-Konek tersalin! Bagikan ke grup WA 5 Posko.', 'success');
+      return;
+    }
+
     if (action === 'disconnect-fb') {
       store.saveFirebaseConfig(null);
       location.reload();
@@ -1242,8 +1268,8 @@ document.addEventListener('submit', async (ev) => {
 
     if (form.id === 'firebase-config-form') {
       const raw = document.getElementById('fb-config-json').value.trim();
-      const parsed = JSON.parse(raw);
-      if (!parsed.apiKey || !parsed.projectId) throw new Error('JSON harus berisi apiKey & projectId');
+      const parsed = parseFirebaseConfigFlexible(raw);
+      if (!parsed.apiKey || !parsed.projectId) throw new Error('Config harus berisi apiKey & projectId');
       store.saveFirebaseConfig(parsed);
       showToast('🔌 Tersimpan! Menghubungkan ke Firebase...', 'success');
       setTimeout(() => location.reload(), 700);
@@ -1255,12 +1281,49 @@ document.addEventListener('submit', async (ev) => {
   }
 });
 
+function parseFirebaseConfigFlexible(raw) {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    // Support pasting Firebase Console JS snippet: const firebaseConfig = { apiKey: "...", ... };
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Format tidak dikenali. Tempel blok { apiKey: "...", projectId: "..." }.');
+    const objBody = match[0];
+    const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+    const result = {};
+    for (const k of keys) {
+      const rx = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
+      const m = objBody.match(rx);
+      if (m) result[k] = m[1].trim();
+    }
+    if (!result.apiKey || !result.projectId) {
+      throw new Error('Tidak ditemukan apiKey dan projectId yang valid.');
+    }
+    return result;
+  }
+}
+
 /* ===================== BOOTSTRAP ===================== */
 
 async function bootstrap() {
   applyTheme(ui.theme);
 
   const qs = new URLSearchParams(window.location.search);
+  const fbParam = qs.get('fb');
+  if (fbParam) {
+    try {
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(fbParam))));
+      if (decoded && decoded.apiKey && decoded.projectId) {
+        store.saveFirebaseConfig(decoded);
+        // Clean ?fb= from URL bar for neatness
+        const cleanUrl = `${window.location.origin}${window.location.pathname}${qs.get('pos') ? '?pos=' + encodeURIComponent(qs.get('pos')) : ''}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    } catch {
+      // ignore invalid ?fb param
+    }
+  }
+
   const posParam = qs.get('pos');
   if (posParam && SIMPLE_ROLES.some((r) => r.id === posParam) && !ui.roleId) {
     ui.roleId = posParam;
