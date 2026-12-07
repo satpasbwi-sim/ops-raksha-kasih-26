@@ -875,8 +875,8 @@ function renderPoskoMainTab(state, metrics) {
         </div>
         <div class="chip-row cols-3 keep-row mb-8">
           <button class="chip-btn ${ops.portStatus === 'HIJAU' ? 'active-green' : ''}" data-action="set-port-status" data-val="HIJAU"><span>🟢 HIJAU</span><span style="font-size:11px;font-weight:600">Normal</span></button>
-          <button class="chip-btn ${ops.portStatus === 'KUNING' ? 'active-amber' : ''}" data-action="set-port-status" data-val="KUNING"><span>🟡 KUNING</span><span style="font-size:11px;font-weight:600">Antre ≥1 km</span></button>
-          <button class="chip-btn ${ops.portStatus === 'MERAH' ? 'active-red' : ''}" data-action="set-port-status" data-val="MERAH"><span>🔴 MERAH</span><span style="font-size:11px;font-weight:600">Antre ≥2 km</span></button>
+          <button class="chip-btn ${ops.portStatus === 'KUNING' ? 'active-amber' : ''}" data-action="set-port-status" data-val="KUNING"><span>🟡 KUNING</span><span style="font-size:11px;font-weight:600">Antre 1–3 km</span></button>
+          <button class="chip-btn ${ops.portStatus === 'MERAH' ? 'active-red' : ''}" data-action="set-port-status" data-val="MERAH"><span>🔴 MERAH</span><span style="font-size:11px;font-weight:600">Antre &gt;3 km</span></button>
         </div>
         <button class="btn btn-sm btn-block ${ops.weatherAlert ? 'btn-red' : 'btn-outline'}" data-action="toggle-weather">
           ⛈️ ${ops.weatherAlert ? 'Matikan Mode Cuaca Buruk' : 'Aktifkan Mode Cuaca Buruk'}
@@ -894,7 +894,7 @@ function renderPoskoMainTab(state, metrics) {
             <span style="font-weight:500">${metrics.dripReleaseNeeded ? 'Belum ada info dermaga >15 mnt — lepas bertahap 10–15 unit.' : `Info terakhir pukul ${formatTimeWIB(ops.lastDockConfirmAt)}`}</span>
           </div>
         </div>
-        <button class="btn btn-primary btn-block" data-action="confirm-dock">⚓ Konfirmasi Info Dermaga Baru Masuk</button>
+        <button class="btn btn-primary btn-block" data-action="confirm-dock">⚓ Konfirmasi Kapal / Dermaga Siap Muat</button>
       </section>
     </div>
 
@@ -1561,9 +1561,9 @@ document.addEventListener('click', async (ev) => {
       await store.updateOpsState({
         lastDockConfirmAt: Date.now(),
         lastDockConfirmBy: 'Posko Terpadu',
-        lastDockNote: 'Konfirmasi dermaga ASDP/KSOP OK'
+        lastDockNote: 'Konfirmasi kapal / dermaga siap muat OK'
       }, 'Posko Terpadu');
-      showToast('⚓ Info dermaga dikonfirmasi! Timer kembali 0 menit.', 'success');
+      showToast('⚓ Kapal / dermaga siap muat dikonfirmasi! Timer kembali 0 menit.', 'success');
       return;
     }
 

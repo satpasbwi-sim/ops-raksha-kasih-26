@@ -90,8 +90,8 @@ Agar seluruh HP anggota di 5 kantung parkir dan layar monitor Posko Terpadu terh
 
 | Kondisi Pemicu | Indikator di PWA | Tindakan Wajib Posko & Anggota |
 | :--- | :--- | :--- |
-| **Antrean 1 km (Siaga Internal)** | Status Pelabuhan **KUNING** | Siagakan gerbang 5 BZ, kartu antrean, dan petugas *crossing* sebelum ekor menyentuh 2 km. |
-| **Antrean ≥ 2 km (Resmi SKB)** | Status Pelabuhan **MERAH** | Aktifkan *delaying system* penuh, tutup akses selatan Simp. 3 Farly, berlakukan 1 arah depan pelabuhan, koordinasi penyekatan Polres Situbondo/Jember/Tol Gending. |
+| **Antrean 1–3 km (Siaga Internal)** | Status Pelabuhan **KUNING** | Siagakan gerbang 5 BZ, kartu antrean, dan petugas *crossing* sebelum ekor melebihi 3 km. |
+| **Antrean > 3 km (Resmi SKB)** | Status Pelabuhan **MERAH** | Aktifkan *delaying system* penuh, tutup akses selatan Simp. 3 Farly, berlakukan 1 arah depan pelabuhan, koordinasi penyekatan Polres Situbondo/Jember/Tol Gending. |
 | **Waktu Tunggu ≥ 180 Menit (3 Jam)** | Kotak tunggu berkedip **MERAH (`ANTRE >3 JAM!`)** | Posko wajib menekan **📣 Panggil Pos** untuk memprioritaskan gelombang tersebut agar tidak terjadi kecemburuan/blokade sopir. |
 | **Jeda Info Dermaga > 15 Menit** | Badge merah **`LEPAS BERTAHAP!`** | Posko langsung jalankan **Pelepasan Bertahap (10–15 unit/gelombang)** agar dermaga tidak kosong sekaligus tidak meluap. |
 | **Cuaca Buruk BMKG / Kapal Tunda** | Banner merah **Cuaca Buruk Aktif** | (1) Koordinasi ASDP/KSOP tutup tiket sementara, (2) Alihkan limpahan GWD ke **UPPKB Watudodol**, (3) Aktifkan Jalan Lingkar Farly–KP3, (4) Kerahkan 12 Tim Urai Watu Dodol–Selogiri. |

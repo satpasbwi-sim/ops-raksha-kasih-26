@@ -129,11 +129,11 @@ Operator Posko Terpadu membuka aplikasi di **laptop / monitor TV Posko** dan mem
    - Jika ada pos yang merah atau kapal siap muat, klik **`📣 Panggil Pos [Nama Pos]`** → layar HP anggota di pos tersebut langsung berkedip merah & berbunyi! *(Tetap konfirmasi ulang via HT sebagai kontrol ganda).*
 2. **Atur Status Kepadatan Pelabuhan:**
    - **`🟢 HIJAU`:** Antrean di dalam pelabuhan.
-   - **`🟡 KUNING`:** Antrean mulai keluar pelabuhan **≥1 km** (peringatan dini internal 5 pos).
-   - **`🔴 MERAH`:** Antrean mencapai **≥2 km** (aktifkan *delaying system* resmi SKB & rekayasa jalur).
+   - **`🟡 KUNING`:** Antrean mulai keluar pelabuhan **1–3 km** (peringatan dini internal 5 pos).
+   - **`🔴 MERAH`:** Antrean mencapai **>3 km** (aktifkan *delaying system* resmi SKB & rekayasa jalur).
    - Jika BMKG/Syahbandar menunda kapal karena cuaca buruk, klik **`⛈️ Aktifkan Status Cuaca Buruk / Kapal Tunda`** agar seluruh HP 5 pos langsung menampilkan peringatan kontingensi.
 3. **Jaga Timer Info Dermaga ASDP / KSOP:**
-   - Setiap menerima laporan kesiapan kapal/dermaga dari ASDP atau KSOP, klik tombol biru **`⚓ Konfirmasi Info Dermaga Baru Masuk`**.
+   - Setiap menerima laporan kesiapan kapal/dermaga dari ASDP atau KSOP, klik tombol biru **`⚓ Konfirmasi Kapal / Dermaga Siap Muat`**.
    - Jika jeda melewati **15 menit**, muncul tanda merah **`LEPAS BERTAHAP!`** — segera jalankan pelepasan bertahap **10–15 unit/gelombang** agar aliran dermaga tidak terhenti.
 4. **Kendali Peta Rekayasa & Penutupan Sementara Keluar Kapal ASDP (Sesuai Video Simulasi):**
    - Pada **Peta Rekayasa Lalu Lintas 5 Buffer Zone**, operator dapat melihat warna status seluruh pos sekaligus serta klik kotak pos mana saja untuk melihat rincian per zona (`ZONA 1`–`ZONA 4`).

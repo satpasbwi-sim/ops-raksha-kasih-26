@@ -502,7 +502,7 @@ def generate_pdf(meta: dict, output_path: Path):
 
     leader_rows = [
         ["4 Kartu KPI Global Real-Time", "Menampilkan angka langsung dari seluruh pos: <b>Total Antre (5 Pos)</b>, <b>Siap Jalan (Sedang Dipanggil)</b>, <b>Masuk Kapal</b>, dan <b>Tunggu Terlama</b> (berubah merah otomatis bila ada kendaraan menunggu &gt;3 jam / Aging Cap)."],
-        ["Status Pelabuhan &amp; Cuaca Buruk", "Tombol 1-ketuk untuk menetapkan status pelabuhan (<b>HIJAU Normal</b>, <b>KUNING Antre ≥1 km</b>, <b>MERAH Antre ≥2 km</b>) serta <b>Mode Cuaca Buruk / Kapal Tunda</b> yang otomatis mengirim spanduk peringatan ke layar seluruh 5 pos."],
+        ["Status Pelabuhan &amp; Cuaca Buruk", "Tombol 1-ketuk untuk menetapkan status pelabuhan (<b>HIJAU Normal</b>, <b>KUNING Antre 1–3 km</b>, <b>MERAH Antre &gt;3 km</b>) serta <b>Mode Cuaca Buruk / Kapal Tunda</b> yang otomatis mengirim spanduk peringatan ke layar seluruh 5 pos."],
         ["Timer Jeda Info Dermaga ASDP", "Menghitung mundur jeda konfirmasi dari ASDP/KSOP. Jika lebih dari <b>15 menit</b> belum ada info dermaga, sistem otomatis memberi peringatan <i>LEPAS BERTAHAP</i> (10–15 unit) agar antrean tidak membeku."],
         ["Pantauan 5 Pos + Catatan Petugas", "Menampilkan bar kapasitas setiap pos lengkap dengan warna status (Lancar/Hampir Penuh/Penuh), <b>catatan kejadian langsung dari petugas pos</b>, serta tombol cepat <b>Panggil Pos</b>."],
         ["Peta Koridor &amp; Tutup Sementara ASDP", "Peta visual jalur Hermanto → ASDP lengkap dengan tombol taktis <b>Tutup Sementara Keluar ASDP</b> (mengaktifkan protokol penutupan sementara Pintu Keluar ASDP &amp; Simp. 3 Farly saat kapal bongkar muatan)."],
