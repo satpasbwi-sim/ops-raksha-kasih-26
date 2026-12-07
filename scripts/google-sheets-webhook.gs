@@ -31,27 +31,45 @@ function doPost(e) {
     }
 
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
-    var data = JSON.parse(raw);
+    var parsed = JSON.parse(raw);
+    var items = Array.isArray(parsed)
+      ? parsed
+      : (Array.isArray(parsed.rows) ? parsed.rows : [parsed]);
 
-    sheet.appendRow([
-      data.timestamp || Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd MMM yyyy HH:mm') + ' WIB',
-      data.date || Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd'),
-      data.shift || '-',
-      data.action || 'MASUK',
-      data.cardCode || '-',
-      data.bz || '-',
-      data.zone || '-',
-      data.cardType || '-',
-      data.category || '-',
-      Number(data.units || 0),
-      data.status || '-',
-      data.target || '-',
-      data.officer || '-',
-      data.note || ''
-    ]);
+    var rowsToAppend = [];
+    for (var i = 0; i < items.length; i++) {
+      var data = items[i] || {};
+      var now = new Date();
+      var wibHour = Number(Utilities.formatDate(now, 'Asia/Jakarta', 'HH'));
+      var fallbackShift = (wibHour >= 7 && wibHour < 19) ? 'SIANG (07-19)' : 'MALAM (19-07)';
+      var fallbackDate = wibHour < 7
+        ? Utilities.formatDate(new Date(now.getTime() - 24 * 3600000), 'Asia/Jakarta', 'yyyy-MM-dd')
+        : Utilities.formatDate(now, 'Asia/Jakarta', 'yyyy-MM-dd');
+
+      rowsToAppend.push([
+        data.timestamp || Utilities.formatDate(now, 'Asia/Jakarta', 'dd MMM yyyy HH:mm') + ' WIB',
+        data.date || fallbackDate,
+        data.shift || fallbackShift,
+        data.action || 'MASUK',
+        data.cardCode || '-',
+        data.bz || '-',
+        data.zone || '-',
+        data.cardType || '-',
+        data.category || '-',
+        Number(data.units || 0),
+        data.status || '-',
+        data.target || '-',
+        data.officer || '-',
+        data.note || ''
+      ]);
+    }
+
+    if (rowsToAppend.length > 0) {
+      sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, 14).setValues(rowsToAppend);
+    }
 
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true }))
+      .createTextOutput(JSON.stringify({ ok: true, count: rowsToAppend.length }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService

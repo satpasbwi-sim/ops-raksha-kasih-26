@@ -24,6 +24,11 @@ export const DEFAULT_FIREBASE_CONFIG = {
  */
 export const DEFAULT_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxZ3Z8xcReEAH9r107AP4kH_W4OZOWOwoTUXvEiVzsQCk3G9gV3AkaD_kcFnFjX9PCu/exec';
 
+/**
+ * URL langsung Google Spreadsheet Rekapitulasi Otomatis PWA (untuk tombol pintas Posko Terpadu).
+ */
+export const DEFAULT_SHEETS_SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/1YVZokH2nxBPGpCukSeGe1ZvU0wi_J-aJ2DDuh2Z-5Ss/edit';
+
 export const ROLES = [
   {
     id: 'POSKO',

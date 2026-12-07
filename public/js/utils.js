@@ -19,7 +19,8 @@ export function formatTimeWIB(ms) {
   return d.toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false
+    hour12: false,
+    timeZone: 'Asia/Jakarta'
   }) + ' WIB';
 }
 
@@ -29,8 +30,44 @@ export function formatDateTimeWIB(ms) {
   return d.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta'
   }) + ' ' + formatTimeWIB(ms);
+}
+
+/**
+ * Tanggal kalender WIB (YYYY-MM-DD) — tidak pernah meleset karena zona UTC.
+ */
+export function formatDateWIB(ms = Date.now()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date(ms));
+  const map = {};
+  for (const p of parts) map[p.type] = p.value;
+  return `${map.year}-${map.month}-${map.day}`;
+}
+
+/**
+ * Tentukan Shift Dinas WIB (SIANG 07-19 / MALAM 19-07) & Tanggal Dinas Shift.
+ * Transaksi pukul 00.00–06.59 WIB masuk ke Shift MALAM tanggal sebelumnya agar rekap shift konsisten.
+ */
+export function getOperationalShiftWIB(ms = Date.now()) {
+  const hourParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    hour12: false
+  }).formatToParts(new Date(ms));
+  const hour = Number(hourParts.find((p) => p.type === 'hour')?.value ?? 0);
+  const calendarDate = formatDateWIB(ms);
+
+  if (hour >= 7 && hour < 19) {
+    return { dateStr: calendarDate, calendarDate, shift: 'SIANG (07-19)', hour };
+  }
+  const shiftDate = hour < 7 ? formatDateWIB(ms - 24 * 3600000) : calendarDate;
+  return { dateStr: shiftDate, calendarDate, shift: 'MALAM (19-07)', hour };
 }
 
 export function minutesSince(ms, now = Date.now()) {
@@ -432,6 +469,17 @@ export function generateWaReport(state, metrics, now = Date.now()) {
     `• T. Wangi–C. Bawang (Selatan): ${metrics.lintasanTotals.TANJUNG_WANGI || 0} unit`,
     `• Lintas Lombok/NTB: ${metrics.lintasanTotals.LOMBOK || 0} unit`
   );
+
+  const activeWarnings = (state.warnings || []).filter(
+    (w) => w.status === 'AKTIF' && !String(w.sourceLabel || '').startsWith('CATATAN_POS:')
+  );
+  if (activeWarnings.length > 0) {
+    lines.push(``, `*5. INFO LONJAKAN ARUS LUAR KOTA (EARLY WARNING)*`);
+    for (const w of activeWarnings) {
+      const rem = Math.max(0, Math.round(((w.etaAt || now) - now) / 60000));
+      lines.push(`• ${w.sourceLabel}: ±${w.estVehicles} unit (${w.vehicleType}) • ETA ${rem > 0 ? `${rem} mnt` : 'Tiba'}${w.note ? ` — ${w.note}` : ''}`);
+    }
+  }
 
   lines.push(
     ``,

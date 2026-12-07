@@ -43,14 +43,15 @@ Keselamatan dan pengaturan lalu lintas di badan jalan serta komunikasi **radio H
      - *"Keluar delapan reguler"* → otomatis memotong **`-8 Reguler`** (FIFO) dan memindahkan ke pos berikutnya.
      - *"Setengah penuh"* / *"Tujuh puluh lima persen"* → otomatis menyesuaikan kondisi fisik kantung parkir.
    - **Suara Balik Otomatis (`🔊`):** HP langsung membacakan konfirmasi suara (*"Tercatat, 10 prioritas masuk Pos Hermanto"*) dan otomatis **berbicara lantang + bergetar** setiap kali ada panggilan dari Posko Terpadu!
-2. **Cara 2 — Tab `➕ Masuk` (2 Ketukan saat Arus Acak):**
-   - Ketuk jenisnya (`Prioritas` / `Truk Reguler` / `Tahan SKB` atau `Mobil Pribadi` / `EV`), lalu ketuk **`+1`**, **`+5`**, **`+10`**, **`+15`**, atau **`+25`** → **Langsung tersimpan!**
-   - *Salah pencet?* Langsung ketuk tombol **`Batalkan`** di bagian atas layar.
-3. **Cara 3 — Tab `➖ Keluar Acak` (Jika Kendaraan Keluar Sebagian / Campuran):**
-   - Jika yang keluar gerbang hanya sebagian (misal keluar 7 truk saja dari 25 truk, atau campuran Prioritas & Reguler), ketuk tab **`➖ Keluar Acak`** → pilih jenis (`Campur / Semua`, `Prioritas`, atau `Reguler`) → ketuk **`-1 / -5 / -10 / -15 / -25`**.
+2. **Cara 2 — Tab `➕ Masuk` (2 Ketukan + Angka Bebas):**
+   - Ketuk jenisnya (`Campur / Semua` / `Prioritas` / `Truk Reguler` / `Tahan SKB` atau `Mobil Pribadi` / `EV`), lalu ketuk **`+1`**, **`+5`**, **`+10`**, **`+15`**, **`+25`**, atau ketik **angka bebas** di baris bawah → **Langsung tersimpan!**
+   - Panel **5 Input Aktif Terbaru** muncul di bawahnya untuk cek cepat & hapus bila salah ketuk. *Salah pencet?* Ketuk tombol **`↩ Batalkan Terakhir`** (otomatis ikut mengoreksi Google Sheets).
+3. **Cara 3 — Tab `➖ Keluar / Geser` (Jika Kendaraan Keluar Sebagian / Campuran):**
+   - Jika yang keluar gerbang hanya sebagian (misal keluar 7 truk saja dari 25 truk, atau campuran Prioritas & Reguler), ketuk tab **`➖ Keluar / Geser`** → pilih jenis (`Campur`, `Prioritas`, atau `Reguler`) → ketuk **`-1 / -5 / -10 / -15 / -25`** atau ketik angka bebas.
    - Aplikasi otomatis **memotong antrean terlama terlebih dahulu (FIFO)** dan memindahkan jumlah tersebut ke pos berikutnya atau ke hitungan **Masuk Pelabuhan ASDP**.
 4. **Cara 4 — Tab `⏱️ Isi Fisik (%)` (Saat Arus Sangat Padat — Cukup 15–30 Menit Sekali!):**
-   - Saat macet padat, anggota di jalan **tidak perlu menghitung kendaraan satu per satu**. Cukup lihat kondisi fisik area parkir setiap **15–30 menit sekali** (saat jeda lapor HT) lalu ketuk 1 tombol: **`0% Kosong`**, **`25% Sepi`**, **`50% Sedang`**, **`75% Padat`**, atau **`100% Penuh`** (atau ketik angka taksiran fisik).
+   - Saat macet padat, anggota di jalan **tidak perlu menghitung kendaraan satu per satu**. Cukup lihat kondisi fisik area parkir setiap **15–30 menit sekali** (saat jeda lapor HT) lalu ketuk 1 tombol: **`0% Kosong`**, **`25%`**, **`50%`**, **`75%`**, atau **`100% Penuh`** (atau ketik angka taksiran fisik). Koreksi turun hanya menyesuaikan angka pos ini tanpa memalsukan estafet ke pos sebelah.
+   - **Tip Layar Pos (`💡`):** Ketuk ikon lampu di pojok kanan atas topbar agar layar HP di meja pos / dasbor patroli tetap menyala selama bertugas.
 5. **Pola Pembagian Peran Regu (Paling Aman di Jalan Raya):**
    - **Anggota 1 (Di Badan Jalan):** **100% fokus mengatur lalu lintas, pengamanan *crossing*, & pegang HT** — tidak perlu memegang HP sama sekali.
    - **Anggota 2 (Di Posko / Gerbang — atau Operator Posko):** Mendengarkan laporan HT anggota jalan, lalu mengetuk tombol di PWA (atau menggunakan tombol `🎙️ Lapor Suara`).

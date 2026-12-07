@@ -196,6 +196,11 @@ a:hover { text-decoration: underline; }
   color: #0b1f44;
   border-color: var(--gold);
 }
+.icon-btn.wake-on {
+  background: rgba(251, 191, 36, 0.25);
+  color: #fde68a;
+  border-color: var(--gold);
+}
 @media (max-width: 520px) {
   .topbar {
     padding: 8px 10px;
@@ -1301,6 +1306,39 @@ tr:last-child td { border-bottom: none; }
   font-size: 12.5px;
   max-height: 300px;
   overflow-y: auto;
+}
+
+.recent-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.recent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+.custom-qty-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.custom-qty-row .input {
+  flex: 1;
+  min-height: 42px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.custom-qty-row .btn {
+  min-height: 42px;
+  white-space: nowrap;
 }
 
 @media (min-width: 900px) {

@@ -387,7 +387,7 @@ def generate_pdf(meta: dict, output_path: Path):
         ["Versi Aktif Saat Ini", f"<b>{meta['version']}</b>  (Diperbarui otomatis: {meta['generated_str']})"],
         ["Cakupan Operasi", f"5 Kantung Parkir (Total Kapasitas <b>{meta['total_cap']:,} unit</b>) + Posko Terpadu + Tim Urai".replace(",", ".")],
         ["Sinkronisasi Live", f"Firebase Cloud Firestore Jakarta (<b>{meta['fb_project']}</b>) — Real-Time &lt;1 detik antar-HP"],
-        ["Rekap Otomatis", "Google Sheets 4 Tab (Dashboard, Log Transaksi, Rekap Shift/Harian) — <b>OTOMATIS AKTIF</b>" if meta["sheets_active"] else "Siap dihubungkan"],
+        ["Rekap Otomatis", "Google Sheets 6 Tab (Dashboard, Log Transaksi, Rekap Shift, Ringkasan Harian + Grafik, Log Komando) — <b>OTOMATIS AKTIF (Offline-Safe)</b>" if meta["sheets_active"] else "Siap dihubungkan"],
         ["Ukuran & Kecepatan", f"Super ringan (<b>±{meta['code_kb']} KB</b> kode inti), tanpa instalasi Play Store, tetap jalan saat sinyal lemah"],
         ["Tautan Aplikasi Live", f"<a href='{PWA_URL}' color='#1D4ED8'>{PWA_URL}</a>"],
         ["Tautan Rekap Sheets", f"<a href='{SHEETS_URL}' color='#1D4ED8'>Rekapitulasi Otomatis PWA - Ops Raksha Kasih (5 Buffer Zone)</a>"],
@@ -475,12 +475,13 @@ def generate_pdf(meta: dict, output_path: Path):
     member_rows = [
         ["Pilih Pos 1 Ketukan (Tanpa PIN)", "Anggota langsung masuk ke Pos Hermanto, Sritanjung, Pusri, Bulusan, GWD, atau Tim Urai dalam 1 ketukan tanpa ribet login/PIN."],
         ["Lapor Suara Seperti HT (Hands-Free)", "Cukup ketuk tombol biru <b>LAPOR SUARA (HT)</b> lalu ucapkan misal: <i>\"Masuk 10 prioritas\"</i>, <i>\"Keluar 5 reguler\"</i>, atau <i>\"Isi 50 persen\"</i>. Sistem langsung mencatat dan menjawab konfirmasi dengan suara Bahasa Indonesia."],
-        ["Mode Masuk (+) Cepat &amp; Ringkas", "Tersedia pilihan <b>Campur / Semua</b>, <b>Prioritas (Sembako/BBM)</b>, <b>Truk Reguler</b>, dan khusus Pos Hermanto ada <b>Tahan SKB</b> (untuk kendaraan yang dilarang melintas). Ketuk jumlah cepat <b>+1, +5, +10, +15, atau +25</b>."],
-        ["Mode Keluar / Geser (-) Estafet", "Memotong antrean terlama secara otomatis (FIFO) dan langsung memindahkannya ke pos berikutnya. Di mode ini tersedia daftar antrean dengan tombol <b>GESER KE POS TUJUAN</b> (tidak muncul di mode Masuk agar tidak membingungkan)."],
-        ["Mode Isi Fisik (%) + Lapor WA", "Saat lalu lintas sangat padat dan tidak sempat menghitung satuan, anggota cukup mengetuk taksiran fisik <b>0%, 25%, 50%, 75%, 100%</b> atau mengetik angka langsung. Tombol <b>Lapor WA Kondisi Pos Ini</b> ditempatkan khusus di mode ini."],
-        ["Batalkan Terakhir (Undo 1-Ketuk)", "Jika jari tidak sengaja salah ketuk tombol (+25 padahal niat +5), tersedia tombol permanen <b>Batalkan Terakhir</b> untuk langsung mengembalikan data ke kondisi sebelumnya (hingga 10 langkah terakhir)."],
-        ["Catatan Petugas Lintas-Pos (Opsional)", "Kolom opsional di setiap pos untuk melaporkan kejadian khusus (truk mogok, hujan deras, antrean meluber). Catatan langsung tampil secara real-time di <b>4 pos lainnya</b> dan di <b>Posko Terpadu</b>, serta bisa ditandai <i>Selesai</i> bila sudah aman."],
-        ["Tab Semua Pos &amp; Peta Koridor", "Anggota dapat memantau kepadatan 4 pos lain melalui Peta Rekayasa Lalu Lintas interaktif agar siap menerima limpahan kendaraan estafet."],
+        ["Mode Masuk (+) Cepat &amp; Angka Bebas", "Tersedia pilihan <b>Campur / Semua</b>, <b>Prioritas (Sembako/BBM)</b>, <b>Truk Reguler</b>, dan khusus Pos Hermanto ada <b>Tahan SKB</b>. Ketuk jumlah cepat <b>+1, +5, +10, +15, +25</b> atau ketik angka bebas, lengkap dengan panel <b>5 Input Terbaru</b> untuk cek &amp; koreksi cepat."],
+        ["Mode Keluar / Geser (-) Estafet", "Memotong antrean terlama secara otomatis (FIFO) melalui tombol cepat atau angka bebas lalu memindahkannya ke pos berikutnya. Di mode ini tersedia daftar antrean dengan tombol <b>GESER KE POS TUJUAN</b>."],
+        ["Mode Isi Fisik (%) Aman + Lapor WA", "Saat lalu lintas sangat padat, anggota cukup mengetuk taksiran fisik <b>0%, 25%, 50%, 75%, 100%</b> atau mengetik angka langsung. Koreksi turun hanya menyesuaikan angka pos ini (tidak memalsukan estafet ke pos sebelah)."],
+        ["Batalkan Terakhir (Undo) &amp; Jaga Layar", "Tombol permanen <b>Batalkan Terakhir</b> (hingga 10 langkah, tersinkron ke Sheets) serta tombol topbar <b>💡 Jaga Layar Tetap Nyala</b> (Wake Lock) agar HP meja pos tidak mati saat menunggu perintah."],
+        ["Banner Situasi &amp; Catatan Lintas-Pos", "Layar 5 pos otomatis menampilkan spanduk peringatan bila Pelabuhan <b>KUNING/MERAH</b>, <b>Cuaca Buruk</b>, atau <b>Penutupan Sementara ASDP</b> aktif, ditambah kolom <b>Catatan Petugas Lintas-Pos</b>."],
+        ["Lapor Lonjakan Hulu (Tim Urai)", "Tim Urai / Patroli memiliki form cepat <b>Lapor Lonjakan Arus Luar Kota</b> (Tol Besuki, Situbondo, Jember, Kalibaru, Probolinggo) dengan hitung mundur ETA yang langsung tampil di Posko Terpadu."],
+        ["Tab Semua Pos &amp; Peta Detail Zona", "Anggota dapat memantau kepadatan 4 pos lain melalui Peta Rekayasa Lalu Lintas interaktif; ketuk kotak pos mana saja untuk melihat rincian jumlah truk per <b>ZONA 1–4</b> &amp; SOP pelepasan."],
         ["Tab Panduan SKB &amp; CCTV", "Berisi alat <b>Cek Cepat: Kendaraan Ini Lewat Mana?</b> (sesuai SKB 24 Nov 2026), 5 aturan wajib hafal lapangan, daftar 21 barang boleh melintas (SUMBA + Bebas ODOL), serta akses cepat <b>CCTV Banyuwangi</b>, <b>Polri 110</b>, dan <b>ASDP 191</b>."],
     ]
     story.append(styled_table(
@@ -503,12 +504,12 @@ def generate_pdf(meta: dict, output_path: Path):
     leader_rows = [
         ["4 Kartu KPI Global Real-Time", "Menampilkan angka langsung dari seluruh pos: <b>Total Antre (5 Pos)</b>, <b>Siap Jalan (Sedang Dipanggil)</b>, <b>Masuk Kapal</b>, dan <b>Tunggu Terlama</b> (berubah merah otomatis bila ada kendaraan menunggu &gt;3 jam / Aging Cap)."],
         ["Status Pelabuhan &amp; Cuaca Buruk", "Tombol 1-ketuk untuk menetapkan status pelabuhan (<b>HIJAU Normal</b>, <b>KUNING Antre 1–3 km</b>, <b>MERAH Antre &gt;3 km</b>) serta <b>Mode Cuaca Buruk / Kapal Tunda</b> yang otomatis mengirim spanduk peringatan ke layar seluruh 5 pos."],
-        ["Timer Jeda Info Dermaga ASDP", "Menghitung mundur jeda konfirmasi dari ASDP/KSOP. Jika lebih dari <b>15 menit</b> belum ada info dermaga, sistem otomatis memberi peringatan <i>LEPAS BERTAHAP</i> (10–15 unit) agar antrean tidak membeku."],
-        ["Pantauan 5 Pos + Catatan Petugas", "Menampilkan bar kapasitas setiap pos lengkap dengan warna status (Lancar/Hampir Penuh/Penuh), <b>catatan kejadian langsung dari petugas pos</b>, serta tombol cepat <b>Panggil Pos</b>."],
-        ["Peta Koridor &amp; Tutup Sementara ASDP", "Peta visual jalur Hermanto → ASDP lengkap dengan tombol taktis <b>Tutup Sementara Keluar ASDP</b> (mengaktifkan protokol penutupan sementara Pintu Keluar ASDP &amp; Simp. 3 Farly saat kapal bongkar muatan)."],
+        ["Timer Konfirmasi Kapal / Dermaga", "Tombol <b>Konfirmasi Kapal / Dermaga Siap Muat</b> menghitung jeda info ASDP/KSOP. Jika lebih dari <b>15 menit</b> belum ada kabar, muncul peringatan <i>LEPAS BERTAHAP</i> (10–15 unit) dan setiap konfirmasi tercatat di Log Status Komando Sheets."],
+        ["Pantauan 5 Pos + Early Warning Hulu", "Menampilkan bar kapasitas setiap pos lengkap dengan warna status, <b>catatan kejadian petugas pos</b>, kartu <b>Info Lonjakan Arus Luar Kota</b> berhitung mundur ETA, serta tombol cepat <b>Panggil Pos</b>."],
+        ["Peta Koridor Detail Zona &amp; Tutup ASDP", "Peta visual jalur Hermanto → ASDP lengkap dengan rincian per <b>ZONA 1–4</b> saat kotak pos diklik serta tombol <b>Tutup Sementara Keluar ASDP</b> yang menyiarkan spanduk ke 5 pos."],
         ["Tab Panggil (Pre-Call T-20)", "Daftar urutan antrean prioritas dan antrean terlama dari seluruh pos agar operator Posko bisa memberi perintah berangkat (<i>Pre-Call T-20</i>) yang langsung memunculkan bunyi &amp; spanduk perintah di HP pos terkait."],
-        ["Laporan WA 1-Klik &amp; Excel/CSV", "Tombol kembar <b>Laporan WA</b> (otomatis menyusun teks laporan komando lengkap 5 pos siap tempel ke grup WA pimpinan) dan <b>Excel/CSV</b> (langsung mengunduh seluruh data antrean dalam format spreadsheet)."],
-        ["Tab Pengaturan (PIN Admin: 2026)", "Dilindungi PIN khusus admin untuk mengubah kapasitas dinamis 5 pos (mis. Bulusan 350↔450, Sritanjung 60↔200), batas waktu tunggu, sinkronisasi Firebase, Rekap Otomatis Google Sheets, dan tombol <b>Salin Link Auto-Konek (WA)</b>."],
+        ["Laporan WA, Excel/CSV &amp; Google Sheets", "Tombol kembar <b>Laporan WA</b> (termasuk info lonjakan arus hulu), <b>Excel/CSV</b>, serta tombol pintas <b>Buka Google Sheets Rekap Live</b> (6 tab termasuk Ringkasan Harian + Grafik &amp; Log Status Komando)."],
+        ["Tab Pengaturan (PIN Admin Terkunci)", "Dilindungi PIN admin (tanpa isi otomatis, dengan tombol kunci ulang) untuk mengatur kapasitas 5 pos, <b>jumlah kapal &amp; dermaga aktif</b>, sinkronisasi Firebase, antrean offline Google Sheets, dan <b>Reset Bersih Uji Coba → Hari-H</b>."],
     ]
     story.append(styled_table(
         ["Fitur Pimpinan / Posko Terpadu", "Manfaat Taktis &amp; Pengendalian Operasi"],

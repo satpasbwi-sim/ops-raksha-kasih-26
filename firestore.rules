@@ -5,18 +5,34 @@ rules_version = '2';
 // Satlantas Polresta Banyuwangi Field-Operations PWA
 // ===============================================================
 //
-// Authentication Model:
-//   - Every active officer client authenticates via Firebase Auth
-//     (Anonymous Auth or Email/Password), ensuring request.auth != null.
+// Authentication & Trust Model:
+//   - Every active officer phone across the 5 Buffer Zones (HRM, SRT, PSR,
+//     BLS, GWD) and Posko Terpadu authenticates via Firebase Auth (Anonymous
+//     Auth via signInAnonymously(), or Email/Password), ensuring
+//     request.auth != null and a per-device UID.
 //   - Elevated admin privileges are granted ONLY via Firebase Auth Custom
 //     Claims (request.auth.token.admin == true), never client-written data.
 //   - No user PII (email, phone, address) is stored in these operational
 //     collections.
-//   - Collaborative field workflow: authenticated officers at any pos
-//     (HRM, SRT, PSR, BLS, GWD, Posko Terpadu) can read operational state
-//     and collaboratively update active queue entries, dispatch waves,
-//     early warnings, and shared operational state, while immutable audit
-//     fields and document deletion ownership remain strictly enforced.
+//   - Collaborative field-operations workflow (shared trusted-device model):
+//     Because officers rotate across shifts (Shift Siang / Shift Malam) and
+//     Posko Terpadu operates separate devices with distinct anonymous UIDs,
+//     any authenticated operational device (isAuthenticated()) may read,
+//     create, update, and collaboratively delete operational records in
+//     queue_entries, dispatch_waves, and early_warnings (e.g., correcting
+//     mistaken entries, cross-device physical count adjustments, and Posko
+//     Terpadu "Reset Bersih Uji Coba -> Hari-H" wipes before D-Day).
+//   - Guardrails that remain strictly enforced:
+//     * Unauthenticated access is completely denied across all paths.
+//     * Shared singleton state (ops_state/current) CANNOT be deleted
+//       (allow delete: if false;) and all other ops_state docIds are denied.
+//     * Strict schema, enum, type, range, length, and immutable audit-field
+//       validations (createdByUid, seq, cardCode, originBz, enteredAt,
+//       createdAt, reportedAt) are enforced on BOTH create and update.
+//     * Trust note: Because Firebase Anonymous Auth grants any client with
+//       the project config an authenticated UID, pair these rules with
+//       Firebase App Check and/or named officer auth accounts before broad
+//       public exposure.
 //
 // Collection: ops_state
 // Document ID: 'current' ONLY (all other docIds denied)
@@ -466,7 +482,8 @@ service cloud.firestore {
         ]) &&
         isValidQueueEntry(request.resource.data);
 
-      allow delete: if isDocOwner() || isAdmin();
+      // Collaborative operational delete across shifts / Posko Hari-H resets
+      allow delete: if isAuthenticated();
     }
 
     // 3. Dispatch & Relay Waves
@@ -482,7 +499,8 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['createdByUid', 'createdAt']) &&
         isValidDispatchWave(request.resource.data);
 
-      allow delete: if isDocOwner() || isAdmin();
+      // Collaborative operational delete across shifts / Posko Hari-H resets
+      allow delete: if isAuthenticated();
     }
 
     // 4. Upstream Early Warnings
@@ -498,7 +516,8 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['createdByUid', 'reportedAt']) &&
         isValidEarlyWarning(request.resource.data);
 
-      allow delete: if isDocOwner() || isAdmin();
+      // Collaborative operational delete across shifts / Posko Hari-H resets
+      allow delete: if isAuthenticated();
     }
 
     // 5. Default Deny Catch-All (blocks all undefined collections & subcollections)

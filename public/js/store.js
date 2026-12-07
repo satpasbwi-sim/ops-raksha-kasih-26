@@ -4,11 +4,12 @@
    ========================================================================== */
 
 import { DEFAULT_FIREBASE_CONFIG, DEFAULT_SHEETS_WEBHOOK_URL, DEFAULT_PARAMS, BUFFER_ZONES } from './config.js';
-import { buildCardCode, extractZoneId, formatDateTimeWIB } from './utils.js';
+import { buildCardCode, extractZoneId, formatDateTimeWIB, getOperationalShiftWIB } from './utils.js';
 
 const STORAGE_STATE_KEY = 'rk26_local_state_v1';
 const STORAGE_FB_CFG_KEY = 'rk26_firebase_config_v1';
 const STORAGE_SHEETS_URL_KEY = 'rk26_sheets_webhook_v1';
+const STORAGE_SHEETS_QUEUE_KEY = 'rk26_sheets_queue_v1';
 const CHANNEL_NAME = 'rk26_sync_channel';
 
 const FIREBASE_CDN = 'https://www.gstatic.com/firebasejs/10.14.1';
@@ -366,6 +367,18 @@ class OpsDataStore {
     this.fb = null;
     this.channel = null;
     this.undoStack = []; // Menyimpan riwayat aksi terakhir untuk 1-ketuk Undo instan
+    this.sheetsQueue = this._loadSheetsQueue(); // Antrean offline Google Sheets
+    this._flushingSheets = false;
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => {
+        this._notify();
+        this.flushSheetsQueue();
+      });
+      window.addEventListener('offline', () => {
+        this._notify();
+      });
+    }
 
     if (typeof BroadcastChannel !== 'undefined') {
       this.channel = new BroadcastChannel(CHANNEL_NAME);
@@ -395,8 +408,30 @@ class OpsDataStore {
       uid: this.uid,
       hasFirebaseConfig: Boolean(this.getSavedFirebaseConfig()),
       sheetsWebhookUrl: this.getSheetsWebhookUrl(),
+      pendingSheetsCount: this.sheetsQueue.length,
       lastUndo: this.undoStack.length > 0 ? this.undoStack[this.undoStack.length - 1] : null
     };
+  }
+
+  _loadSheetsQueue() {
+    try {
+      const raw = localStorage.getItem(STORAGE_SHEETS_QUEUE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  _saveSheetsQueue() {
+    try {
+      if (this.sheetsQueue.length > 500) {
+        this.sheetsQueue = this.sheetsQueue.slice(-500);
+      }
+      localStorage.setItem(STORAGE_SHEETS_QUEUE_KEY, JSON.stringify(this.sheetsQueue));
+    } catch {
+      // ignore storage quota
+    }
   }
 
   getSheetsWebhookUrl() {
@@ -409,20 +444,18 @@ class OpsDataStore {
     const clean = String(url || '').trim();
     localStorage.setItem(STORAGE_SHEETS_URL_KEY, clean);
     this._notify();
+    if (clean) this.flushSheetsQueue();
   }
 
   /**
-   * Kirim log transaksi ke Google Sheets secara non-blocking (fire-and-forget)
-   * sehingga TIDAK pernah memperlambat tombol HP anggota.
+   * Kirim log transaksi ke Google Sheets melalui antrean offline-safe & non-blocking
+   * sehingga TIDAK pernah memperlambat HP dan TIDAK hilang saat sinyal putus.
    */
   _sendToSheetsWebhook(actionType, record) {
     const url = this.getSheetsWebhookUrl();
-    if (!url || !navigator.onLine) return;
+    if (!url) return;
     const now = Date.now();
-    const d = new Date(now);
-    const hour = d.getHours();
-    const shift = (hour >= 7 && hour < 19) ? 'SIANG (07-19)' : 'MALAM (19-07)';
-    const dateStr = d.toISOString().slice(0, 10);
+    const { dateStr, shift } = getOperationalShiftWIB(now);
 
     const payload = {
       timestamp: formatDateTimeWIB(now),
@@ -431,7 +464,7 @@ class OpsDataStore {
       action: actionType,
       cardCode: record.cardCode || '-',
       bz: record.bz || '-',
-      zone: extractZoneId(record, record.bz),
+      zone: record.bz && BUFFER_ZONES[record.bz] ? extractZoneId(record, record.bz) : (record.zone || '-'),
       cardType: record.cardType || '-',
       category: record.category || '-',
       units: Number(record.units || 0),
@@ -441,26 +474,71 @@ class OpsDataStore {
       note: record.note || ''
     };
 
+    this.sheetsQueue.push(payload);
+    this._saveSheetsQueue();
+    this.flushSheetsQueue();
+  }
+
+  logCommandEvent(category, statusVal, note = '', officer = 'Posko Terpadu') {
+    this._sendToSheetsWebhook('STATUS_KOMANDO', {
+      cardCode: 'CMD',
+      bz: 'POSKO',
+      zone: '-',
+      cardType: 'INFO',
+      category,
+      units: 0,
+      status: statusVal,
+      target: 'SEMUA POS',
+      officerPos: officer,
+      note
+    });
+  }
+
+  async flushSheetsQueue() {
+    const url = this.getSheetsWebhookUrl();
+    if (!url || !navigator.onLine || this._flushingSheets || this.sheetsQueue.length === 0) return 0;
+    this._flushingSheets = true;
+    let sent = 0;
     try {
-      fetch(url, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      }).catch(() => {});
+      while (this.sheetsQueue.length > 0 && navigator.onLine) {
+        const nextItem = this.sheetsQueue[0];
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(nextItem)
+        });
+        this.sheetsQueue.shift();
+        this._saveSheetsQueue();
+        sent += 1;
+        if (this.sheetsQueue.length > 0) {
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      }
     } catch {
-      // Abaikan jika offline — operasional HP tetap lanjut
+      // Tetap tersimpan di sheetsQueue dan otomatis dicoba lagi saat online
+    } finally {
+      this._flushingSheets = false;
+      this._notify();
     }
+    return sent;
   }
 
   async syncAllActiveToSheets() {
     const url = this.getSheetsWebhookUrl();
     if (!url) throw new Error('URL Webhook Google Sheets belum diisi.');
-    const entries = this.state.entries || [];
-    for (const e of entries) {
-      this._sendToSheetsWebhook('SINKRON_SNAPSHOT', e);
-    }
-    return entries.length;
+    if (!navigator.onLine) throw new Error('Perangkat sedang offline. Antrean akan otomatis terkirim saat online.');
+    const flushed = await this.flushSheetsQueue();
+    const activeTotal = (this.state.entries || [])
+      .filter((e) => e.status === 'ANTRE' || e.status === 'SIAGA_JALAN')
+      .reduce((s, e) => s + Number(e.units || 0), 0);
+    this.logCommandEvent(
+      'Verifikasi Sinkronisasi',
+      'SYNC_OK',
+      `Sinkronisasi manual Posko (${flushed} antrean tertunda terkirim; aktif di PWA: ${activeTotal} unit)`
+    );
+    await this.flushSheetsQueue();
+    return flushed + 1;
   }
 
   _pushUndo(item) {
@@ -473,9 +551,19 @@ class OpsDataStore {
     if (!last) return null;
 
     if (last.type === 'ADD') {
-      await this.deleteQueueEntry(last.id, true);
+      const removed = await this.deleteQueueEntry(last.id, true);
+      if (removed) {
+        this._sendToSheetsWebhook('HAPUS', {
+          ...removed,
+          note: `Undo / Dibatalkan petugas (${removed.cardCode})`
+        });
+      }
     } else if (last.type === 'DELETE' && last.snapshot) {
       await this._restoreEntrySnapshot(last.snapshot);
+      this._sendToSheetsWebhook(last.snapshot.status === 'DITAHAN' ? 'TAHAN_SKB' : 'MASUK', {
+        ...last.snapshot,
+        note: `Undo hapus — dipulihkan (${last.snapshot.cardCode})`
+      });
     } else if (last.type === 'MUTATE_BATCH') {
       // Pulihkan snapshot lama & hapus pecahan baru (untuk Undo Keluar Acak / Estafet / Fisik)
       for (const createdId of (last.createdIds || [])) {
@@ -484,6 +572,7 @@ class OpsDataStore {
       for (const snap of (last.prevSnapshots || [])) {
         await this._restoreEntrySnapshot(snap);
       }
+      this.logCommandEvent('Undo Aksi Batch', 'UNDO', `Dibatalkan: ${last.label || 'aksi terakhir'}`);
     }
     this._notify();
     return last;
@@ -493,8 +582,11 @@ class OpsDataStore {
     const copy = { ...snap };
     const id = copy.id;
     delete copy.id;
-    // Optimistic local restore
     const idx = this.state.entries.findIndex((e) => e.id === id);
+    // Jika dokumen sebelumnya sudah dihapus lalu dibuat ulang (Undo lintas HP), pakai uid aktif agar lolos firestore.rules uidUnchanged()
+    if (idx < 0 && this.uid) {
+      copy.createdByUid = this.uid;
+    }
     if (idx >= 0) this.state.entries[idx] = { id, ...copy };
     else this.state.entries.push({ id, ...copy });
 
@@ -588,6 +680,7 @@ class OpsDataStore {
 
       await this._ensureOpsStateDoc();
       this._attachFirestoreListeners();
+      this.flushSheetsQueue();
       this._notify();
     } catch (err) {
       console.error('Firebase init failed, falling back to local mode:', err);
@@ -884,35 +977,84 @@ class OpsDataStore {
 
   /**
    * Mode Update Kondisi Fisik Cepat (0% / 25% / 50% / 75% / 100% atau taksiran jumlah unit)
-   * Agar saat arus sangat padat, anggota cukup ketuk 1 tombol tiap 15-30 menit.
+   * Koreksi turun mengurangi jumlah lokal di pos INI saja (TIDAK memalsukan estafet / masuk kapal).
    */
   async setPhysicalUnits(bzCode, targetUnits, labelNote = 'Update fisik cepat', officerName = 'Pos') {
     const bz = BUFFER_ZONES[bzCode];
     if (!bz) return { targetUnits: 0, delta: 0 };
     const cleanTarget = Math.max(0, Math.min(2000, Math.round(Number(targetUnits) || 0)));
 
-    const currentActive = this.state.entries
+    const activeEntries = this.state.entries
       .filter((e) => e.bz === bzCode && (e.status === 'ANTRE' || e.status === 'SIAGA_JALAN'))
-      .reduce((s, e) => s + Number(e.units || 0), 0);
+      .sort((a, b) => (b.enteredAt || 0) - (a.enteredAt || 0));
 
+    const currentActive = activeEntries.reduce((s, e) => s + Number(e.units || 0), 0);
     const delta = cleanTarget - currentActive;
+
     if (delta > 0) {
       const isGwd = bzCode === 'GWD';
-      await this.addQueueEntry({
-        bz: bzCode,
-        cardType: isGwd ? 'PENUMPANG' : 'REGULER',
-        category: isGwd ? 'Mobil Pribadi (Update Fisik)' : 'Truk (Update Kondisi Fisik)',
-        golongan: isGwd ? 'Gol. IVa' : 'Gol. VII',
-        direction: bzCode === 'BLS' ? 'SELATAN' : 'UTARA',
-        lintasan: 'KETAPANG',
-        plateInfo: `${labelNote} (+${delta} Unit)`,
-        units: Math.min(500, delta),
-        status: 'ANTRE',
-        note: `Penyesuaian fisik lapangan oleh ${officerName}`,
-        skbChecks: { tiketFerizy: true }
-      }, officerName);
+      let left = delta;
+      while (left > 0) {
+        const chunk = Math.min(500, left);
+        await this.addQueueEntry({
+          bz: bzCode,
+          cardType: isGwd ? 'PENUMPANG' : 'REGULER',
+          category: isGwd ? 'Mobil Pribadi (Update Fisik)' : 'Truk (Update Kondisi Fisik)',
+          golongan: isGwd ? 'Gol. IVa' : 'Gol. VII',
+          direction: bzCode === 'BLS' ? 'SELATAN' : 'UTARA',
+          lintasan: 'KETAPANG',
+          plateInfo: `${labelNote} (+${chunk} Unit)`,
+          units: chunk,
+          status: 'ANTRE',
+          note: `Penyesuaian fisik lapangan oleh ${officerName}`,
+          skbChecks: { tiketFerizy: true }
+        }, officerName);
+        left -= chunk;
+      }
     } else if (delta < 0) {
-      await this.releaseUnitsFifo(bzCode, 'ANY', Math.abs(delta), officerName);
+      let toRemove = Math.abs(delta);
+      let trimmedTotal = 0;
+      const prevSnapshots = [];
+
+      for (const entry of activeEntries) {
+        if (toRemove <= 0) break;
+        const avail = Number(entry.units || 0);
+        if (avail <= 0) continue;
+        prevSnapshots.push(structuredClone(entry));
+        if (avail <= toRemove) {
+          await this.deleteQueueEntry(entry.id, true);
+          trimmedTotal += avail;
+          toRemove -= avail;
+        } else {
+          await this.updateQueueEntry(entry.id, {
+            units: avail - toRemove,
+            note: `${entry.note ? entry.note + ' | ' : ''}Koreksi fisik -${toRemove} unit (${officerName})`.slice(0, 300)
+          });
+          trimmedTotal += toRemove;
+          toRemove = 0;
+        }
+      }
+
+      if (trimmedTotal > 0) {
+        this._pushUndo({
+          type: 'MUTATE_BATCH',
+          prevSnapshots,
+          createdIds: [],
+          label: `Koreksi Fisik -${trimmedTotal} (${bz.shortName})`
+        });
+        this._sendToSheetsWebhook('KOREKSI_TURUN', {
+          cardCode: `${bz.cardPrefix}-FISIK`,
+          bz: bzCode,
+          cardType: bzCode === 'GWD' ? 'PENUMPANG' : 'REGULER',
+          category: `Koreksi Kondisi Fisik (${labelNote})`,
+          units: trimmedTotal,
+          status: 'KOREKSI',
+          target: 'KOREKSI FISIK',
+          officerPos: officerName,
+          note: `Penyesuaian fisik turun dari ${currentActive} → ${cleanTarget} unit`
+        });
+        this._notify();
+      }
     }
 
     return { targetUnits: cleanTarget, delta };
@@ -1045,6 +1187,13 @@ class OpsDataStore {
       this.state.warnings.unshift({ id: `ew-${now}`, ...payload });
       this._saveLocalState();
     }
+
+    this.logCommandEvent(
+      'Lonjakan Arus Luar Kota',
+      'EARLY_WARNING',
+      `${payload.sourceLabel}: ±${payload.estVehicles} unit (${payload.vehicleType}), ETA ${etaMin} mnt${payload.note ? ' — ' + payload.note : ''}`,
+      payload.reportedBy
+    );
   }
 
   async updateEarlyWarningStatus(id, status) {
@@ -1111,6 +1260,61 @@ class OpsDataStore {
 
   async clearPosNote(id) {
     await this.updateEarlyWarningStatus(id, 'SELESAI');
+  }
+
+  /**
+   * Reset Bersih Seluruh Data Uji Coba → Siap Operasi Hari-H (Berfungsi di Firebase Online & Lokal).
+   */
+  async resetAllOperationalData(officerName = 'Admin Posko') {
+    const now = Date.now();
+    const keepParams = structuredClone(this.state.ops?.params || DEFAULT_PARAMS);
+    const keepVessels = Number(this.state.ops?.activeVessels ?? 28);
+    const keepDocks = Number(this.state.ops?.activeDocks ?? 7);
+
+    const cleanOps = {
+      portStatus: 'HIJAU',
+      weatherAlert: false,
+      weatherChecklist: { closeTicket: false, activateUppkb: false, ringRoad: false, timUrai: false },
+      lastDockConfirmAt: now,
+      lastDockConfirmBy: officerName,
+      lastDockNote: 'Reset bersih siap operasi Hari-H',
+      nextSeq: 1,
+      activeVessels: keepVessels,
+      activeDocks: keepDocks,
+      params: keepParams,
+      updatedAt: now,
+      updatedBy: officerName
+    };
+
+    if (this.mode === 'FIREBASE') {
+      const { db, fs } = this.fb;
+      const deleteCollection = async (colName) => {
+        const snap = await fs.getDocs(fs.collection(db, colName));
+        const jobs = snap.docs.map((d) => fs.deleteDoc(fs.doc(db, colName, d.id)));
+        await Promise.all(jobs);
+        return snap.size;
+      };
+      const [c1, c2, c3] = await Promise.all([
+        deleteCollection('queue_entries'),
+        deleteCollection('dispatch_waves'),
+        deleteCollection('early_warnings')
+      ]);
+      await fs.setDoc(fs.doc(db, 'ops_state', 'current'), cleanOps);
+      this.undoStack = [];
+      this.logCommandEvent(
+        'Reset Bersih Hari-H',
+        'RESET_OK',
+        `Dihapus: ${c1} antrean, ${c2} gelombang, ${c3} info/catatan. Sistem bersih siap operasi.`,
+        officerName
+      );
+      this._notify();
+      return { entries: c1, waves: c2, warnings: c3 };
+    }
+
+    this.state = { ops: cleanOps, entries: [], waves: [], warnings: [] };
+    this.undoStack = [];
+    this._saveLocalState();
+    return { entries: 0, waves: 0, warnings: 0 };
   }
 
   async resetLocalDemo(empty = false) {

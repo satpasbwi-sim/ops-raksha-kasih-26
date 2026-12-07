@@ -6,7 +6,9 @@
 import {
   BUFFER_ZONES,
   BZ_ORDER,
-  EXEMPT_GOODS_15
+  EXEMPT_GOODS_15,
+  EARLY_WARNING_SOURCES,
+  DEFAULT_SHEETS_SPREADSHEET_URL
 } from './config.js';
 import {
   escapeHtml,
@@ -55,10 +57,60 @@ const ui = {
   helperVehicle: 'Gol. Vb',
   helperDir: 'UTARA',
   lastPreCallCount: 0,
-  adminUnlocked: false
+  adminUnlocked: false,
+  wakeLockActive: false
 };
 
 let activeRecognition = null;
+let wakeLockSentinel = null;
+
+async function requestScreenWakeLock() {
+  if (!('wakeLock' in navigator)) return false;
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    wakeLockSentinel.addEventListener('release', () => {
+      wakeLockSentinel = null;
+      if (ui.wakeLockActive && document.visibilityState === 'visible') {
+        // Released by OS
+        ui.wakeLockActive = false;
+        render();
+      }
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function toggleWakeLock() {
+  if (!('wakeLock' in navigator)) {
+    showToast('Browser ini belum mendukung fitur Jaga Layar Tetap Nyala.', 'info');
+    return;
+  }
+  if (ui.wakeLockActive) {
+    ui.wakeLockActive = false;
+    if (wakeLockSentinel) {
+      try { await wakeLockSentinel.release(); } catch { /* ignore */ }
+      wakeLockSentinel = null;
+    }
+    showToast('💡 Mode Jaga Layar Nyala dimatikan.', 'info');
+  } else {
+    const ok = await requestScreenWakeLock();
+    if (ok) {
+      ui.wakeLockActive = true;
+      showToast('💡 Layar dijaga tetap menyala selama memantau pos.', 'success');
+    } else {
+      showToast('Tidak dapat mengaktifkan Jaga Layar Nyala.', 'info');
+    }
+  }
+  render();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (ui.wakeLockActive && document.visibilityState === 'visible' && !wakeLockSentinel) {
+    requestScreenWakeLock();
+  }
+});
 
 /* ===================== HELPERS ===================== */
 
@@ -158,6 +210,50 @@ function getActivePosNotes(state, bzCode = null) {
     .sort((a, b) => (b.reportedAt || 0) - (a.reportedAt || 0));
 }
 
+function getActiveEarlyWarnings(state) {
+  return (state.warnings || [])
+    .filter((w) => w.status === 'AKTIF' && !String(w.sourceLabel || '').startsWith('CATATAN_POS:'))
+    .sort((a, b) => (b.reportedAt || 0) - (a.reportedAt || 0));
+}
+
+function renderEarlyWarningsCard(state, allowResolve = true) {
+  const list = getActiveEarlyWarnings(state);
+  if (list.length === 0) return '';
+  const now = Date.now();
+  return `
+    <section class="card" style="border-color:var(--amber)">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🚨 Info Lonjakan Arus Luar Kota (${list.length})</h2>
+          <div class="card-sub">Peringatan dini dari hulu / Tim Urai sebelum konvoi tiba di Ketapang.</div>
+        </div>
+      </div>
+      <div class="queue-list">
+        ${list.map((w) => {
+          const remMin = Math.max(0, Math.round(((w.etaAt || now) - now) / 60000));
+          return `
+            <div class="queue-item siaga">
+              <div class="flex-between">
+                <strong>📍 ${escapeHtml(w.sourceLabel)} • ±${w.estVehicles} Unit</strong>
+                <span class="pill pill-${remMin <= 30 ? 'red' : 'amber'}">${remMin > 0 ? `ETA ${formatDuration(remMin)}` : 'DIPERKIRAKAN TIBA'}</span>
+              </div>
+              <div class="text-sm text-muted">
+                ${escapeHtml(w.vehicleType)} • Lapor ${formatTimeWIB(w.reportedAt)} oleh ${escapeHtml(w.reportedBy || 'Tim Urai')}
+              </div>
+              ${w.note ? `<div class="text-sm">${escapeHtml(w.note)}</div>` : ''}
+              ${allowResolve ? `
+                <div class="queue-actions">
+                  <button class="btn btn-sm btn-green" data-action="resolve-warning" data-id="${w.id}">✓ Sudah Tiba / Selesai</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
 /* ===================== TOPBAR ===================== */
 
 function renderTopbar(role, status) {
@@ -174,11 +270,13 @@ function renderTopbar(role, status) {
             <span><span class="sync-dot ${dotClass}"></span> ${syncText}</span>
             <span>•</span>
             <span>${formatTimeWIB(Date.now())}</span>
+            ${status.pendingSheetsCount > 0 ? `<span>• ⏳ ${status.pendingSheetsCount} antre Sheet</span>` : ''}
           </div>
         </div>
       </div>
       <div class="topbar-actions">
         ${ui.deferredInstallPrompt ? `<button class="icon-btn install-btn" data-action="install-pwa">⬇ Pasang</button>` : ''}
+        <button class="icon-btn ${ui.wakeLockActive ? 'wake-on' : ''}" data-action="toggle-wakelock" title="Jaga Layar Tetap Nyala">💡</button>
         <button class="icon-btn" data-action="toggle-voice-audio" title="Suara Peringatan Otomatis">${ui.voiceEnabled ? '🔊' : '🔇'}</button>
         <button class="icon-btn" data-action="toggle-theme" title="Ubah Tema Siang / Malam">${ui.theme === 'dark' ? '☀️<span class="hide-xs"> Siang</span>' : '🌙<span class="hide-xs"> Malam</span>'}</button>
         ${role ? `<button class="icon-btn" data-action="switch-role">⇄ Ganti<span class="hide-xs"> Pos</span></button>` : ''}
@@ -279,7 +377,28 @@ function renderFieldPosMainTab(role, state, metrics) {
     ui.selectedKind === 'TAHAN' ? 'is-red' :
     ui.selectedKind === 'REGULER' || ui.selectedKind === 'PENUMPANG' ? 'is-blue' : '';
 
+  const recentPosEntries = [...activeList]
+    .sort((a, b) => (b.enteredAt || 0) - (a.enteredAt || 0))
+    .slice(0, 5);
+  const exitGateClosed = Boolean(state.ops.weatherChecklist?.ringRoad);
+
   return `
+    ${state.ops.portStatus === 'MERAH' ? `
+      <div class="banner banner-danger">
+        <div class="banner-text"><strong>🔴 PELABUHAN STATUS MERAH (Antre &gt;3 km)!</strong> Delaying system penuh aktif — tahan arus &amp; lepas hanya sesuai perintah HT Posko.</div>
+      </div>
+    ` : state.ops.portStatus === 'KUNING' ? `
+      <div class="banner banner-warn">
+        <div class="banner-text"><strong>🟡 PELABUHAN STATUS KUNING (Antre 1–3 km)</strong> — Siagakan gerbang &amp; pantau kepadatan kantung parkir.</div>
+      </div>
+    ` : ''}
+
+    ${exitGateClosed ? `
+      <div class="banner banner-danger">
+        <div class="banner-text"><strong>🚦 PENUTUPAN SEMENTARA KELUAR ASDP AKTIF!</strong> Kapal sedang bongkar — arus depan ASDP &amp; Simp. 3 Farly ditutup sementara.</div>
+      </div>
+    ` : ''}
+
     ${state.ops.weatherAlert ? `
       <div class="banner banner-danger">
         <div class="banner-text"><strong>⛈️ CUACA BURUK / KAPAL TUNDA!</strong> ${isGwd ? 'Jika GWD penuh, alihkan mobil ke UPPKB Watudodol.' : 'Tahan pelepasan & tunggu arahan HT Posko.'}</div>
@@ -397,6 +516,10 @@ function renderFieldPosMainTab(role, state, metrics) {
             </button>
           `).join('')}
         </div>
+        <form id="custom-in-form" class="custom-qty-row">
+          <input type="number" id="custom-in-units" class="input" min="1" max="500" inputmode="numeric" placeholder="Jumlah lain (mis. 3, 7, 12)..." />
+          <button type="submit" class="btn btn-sm btn-green">+ Masuk</button>
+        </form>
       ` : ui.fieldMode === 'OUT' ? `
         <!-- MODE KELUAR ACAK / SEBAGIAN (OTOMATIS POTONG FIFO) -->
         <div class="banner banner-info mb-8" style="padding:9px 12px;font-size:12.5px">
@@ -427,6 +550,10 @@ function renderFieldPosMainTab(role, state, metrics) {
             </button>
           `).join('')}
         </div>
+        <form id="custom-out-form" class="custom-qty-row">
+          <input type="number" id="custom-out-units" class="input" min="1" max="500" inputmode="numeric" placeholder="Jumlah keluar lain (mis. 4, 8, 12)..." />
+          <button type="submit" class="btn btn-sm btn-amber">- Keluar</button>
+        </form>
       ` : `
         <!-- MODE UPDATE KONDISI FISIK CEPAT (15-30 MENIT SEKALI) -->
         <div class="banner banner-info mb-8" style="padding:9px 12px;font-size:12.5px">
@@ -454,6 +581,28 @@ function renderFieldPosMainTab(role, state, metrics) {
         </button>
       ` : ''}
     </section>
+
+    ${ui.fieldMode === 'IN' && recentPosEntries.length > 0 ? `
+      <!-- RIWAYAT RINGKAS 5 INPUT TERAKHIR POS -->
+      <section class="card">
+        <div class="card-header" style="margin-bottom:8px">
+          <h2 class="card-title" style="font-size:14.5px">🕒 5 Input Aktif Terbaru Pos ${escapeHtml(bz.shortName)}</h2>
+          <span class="text-sm text-muted">Cek cepat &amp; koreksi</span>
+        </div>
+        <div class="recent-strip">
+          ${recentPosEntries.map((e) => `
+            <div class="recent-row">
+              <div class="flex-gap" style="min-width:0">
+                <span class="card-code ${e.cardType === 'HIJAU' ? 'hijau' : e.status === 'DITAHAN' ? 'tahan' : ''}" style="font-size:12.5px">${escapeHtml(e.cardCode)}</span>
+                <strong>${e.units} unit</strong>
+                <span class="text-sm text-muted">• ${formatTimeWIB(e.enteredAt)}</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" style="min-height:32px;padding:4px 8px" data-action="delete-entry" data-id="${e.id}" title="Hapus jika salah ketuk">🗑</button>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    ` : ''}
 
     ${ui.fieldMode === 'OUT' && activeList.length > 0 ? `
       <!-- ANTREAN SIAP DILEPAS / GESER (KHUSUS MODE KELUAR) -->
@@ -881,6 +1030,9 @@ function renderPoskoMainTab(state, metrics) {
         <button class="btn btn-sm btn-block ${ops.weatherAlert ? 'btn-red' : 'btn-outline'}" data-action="toggle-weather">
           ⛈️ ${ops.weatherAlert ? 'Matikan Mode Cuaca Buruk' : 'Aktifkan Mode Cuaca Buruk'}
         </button>
+        <a href="${DEFAULT_SHEETS_SPREADSHEET_URL}" target="_blank" rel="noopener" class="btn btn-sm btn-outline btn-block mt-8">
+          📊 Buka Google Sheets Rekap Live
+        </a>
       </section>
 
       <section class="card">
@@ -897,6 +1049,8 @@ function renderPoskoMainTab(state, metrics) {
         <button class="btn btn-primary btn-block" data-action="confirm-dock">⚓ Konfirmasi Kapal / Dermaga Siap Muat</button>
       </section>
     </div>
+
+    ${renderEarlyWarningsCard(state, true)}
 
     <section class="card">
       <h2 class="card-title mb-8">🅿️ Pantauan 5 Kantung Parkir (Klik Panggil untuk Perintah Pos)</h2>
@@ -979,8 +1133,8 @@ function renderAdminSettingsTab(state, status) {
         <p class="text-sm text-muted">Khusus operator/admin Posko untuk mengubah kapasitas 5 pos, menghubungkan Firebase Real-Time, atau mengosongkan data uji coba.</p>
         <form id="admin-unlock-form">
           <div class="field mb-8">
-            <label>Masukkan PIN Admin (Default: 2026)</label>
-            <input type="password" inputmode="numeric" maxlength="4" id="admin-pin-input" class="input pin-input" value="2026" required />
+            <label>Masukkan PIN Admin Posko</label>
+            <input type="password" inputmode="numeric" maxlength="4" id="admin-pin-input" class="input pin-input" placeholder="••••" autocomplete="off" required />
           </div>
           <button type="submit" class="btn btn-gold btn-block">🔓 Buka Pengaturan Admin</button>
         </form>
@@ -992,11 +1146,18 @@ function renderAdminSettingsTab(state, status) {
   const savedCfg = store.getSavedFirebaseConfig();
 
   return `
+    <div class="flex-between mb-8">
+      <div class="text-sm text-muted">Mode Admin Terbuka — perubahan otomatis tersinkron ke seluruh 5 Posko.</div>
+      <button type="button" class="btn btn-sm btn-outline" data-action="lock-admin">🔒 Kunci Pengaturan</button>
+    </div>
+
     <div class="two-col-desktop">
       <section class="card">
-        <h2 class="card-title mb-8">⚙️ Atur Kapasitas 5 Pos & Batas Waktu</h2>
+        <h2 class="card-title mb-8">⚙️ Atur Kapasitas 5 Pos, Kapal &amp; Batas Waktu</h2>
         <form id="params-form">
           <div class="form-grid mb-8">
+            <div class="field"><label>Kapal Beroperasi</label><input type="number" id="p-vessels" class="input" min="0" max="100" value="${state.ops.activeVessels ?? 28}" /></div>
+            <div class="field"><label>Dermaga Aktif</label><input type="number" id="p-docks" class="input" min="0" max="20" value="${state.ops.activeDocks ?? 7}" /></div>
             <div class="field"><label>Batas Tunggu (Menit)</label><input type="number" id="p-aging" class="input" min="30" max="720" value="${p.agingCapMin}" /></div>
             <div class="field"><label>Jeda Info Dermaga (Menit)</label><input type="number" id="p-drip" class="input" min="5" max="120" value="${p.dripReleaseMin}" /></div>
             <div class="field"><label>Pos Bulusan (350/450)</label><input type="number" id="cap-BLS" class="input" min="10" max="2000" value="${p.capacities.BLS}" /></div>
@@ -1028,12 +1189,10 @@ function renderAdminSettingsTab(state, status) {
             ${savedCfg ? `<button type="button" class="btn btn-outline btn-auto" data-action="disconnect-fb">Putuskan Koneksi</button>` : ''}
           </div>
         </form>
-        ${status.mode === 'LOCAL' ? `
-          <div class="btn-group-responsive mt-12">
-            <button class="btn btn-sm btn-outline" data-action="reset-demo-seed">🔄 Isi Data Contoh</button>
-            <button class="btn btn-sm btn-red" data-action="reset-demo-empty">🧹 Kosongkan Semua Data</button>
-          </div>
-        ` : ''}
+        <div class="btn-group-responsive mt-12">
+          ${status.mode === 'LOCAL' ? `<button class="btn btn-sm btn-outline" data-action="reset-demo-seed">🔄 Isi Data Contoh</button>` : ''}
+          <button type="button" class="btn btn-sm btn-red" data-action="open-reset-modal">🧹 Reset Bersih Data Uji Coba → Hari-H</button>
+        </div>
       </section>
     </div>
 
@@ -1043,8 +1202,13 @@ function renderAdminSettingsTab(state, status) {
         <span class="pill pill-${status.sheetsWebhookUrl ? 'green' : 'gray'}">${status.sheetsWebhookUrl ? 'OTOMATIS AKTIF' : 'BELUM TERSAMBUNG'}</span>
       </div>
       <p class="text-sm text-muted mb-8">
-        Setiap tombol <strong>Masuk / Keluar / Estafet / Hapus</strong> di 5 posko otomatis terkirim ke Google Sheets <em>Rekapitulasi Otomatis PWA</em> di latar belakang tanpa memperlambat HP. Pasang kode dari file <code>scripts/google-sheets-webhook.gs</code> pada Apps Script Spreadsheet lalu tempel URL Web App-nya di bawah.
+        Setiap tombol <strong>Masuk / Keluar / Estafet / Koreksi / Status Komando</strong> di 5 posko otomatis terkirim ke Google Sheets (termasuk antrean offline otomatis saat HP hilang sinyal).
       </p>
+      ${status.pendingSheetsCount > 0 ? `
+        <div class="banner banner-warn mb-8" style="padding:8px 12px">
+          <div class="banner-text">⏳ Ada <strong>${status.pendingSheetsCount}</strong> log transaksi menunggu sinyal untuk dikirim ke Google Sheets.</div>
+        </div>
+      ` : ''}
       <form id="sheets-webhook-form">
         <div class="field mb-8">
           <label>URL Web App Google Apps Script</label>
@@ -1052,7 +1216,8 @@ function renderAdminSettingsTab(state, status) {
         </div>
         <div class="btn-group-responsive">
           <button type="submit" class="btn btn-green">💾 Simpan URL Rekap Otomatis</button>
-          ${status.sheetsWebhookUrl ? `<button type="button" class="btn btn-primary" data-action="sync-now-sheets">📤 Kirim Semua Data Sekarang</button>` : ''}
+          <a href="${DEFAULT_SHEETS_SPREADSHEET_URL}" target="_blank" rel="noopener" class="btn btn-gold">📊 Buka Google Sheets</a>
+          ${status.sheetsWebhookUrl ? `<button type="button" class="btn btn-primary" data-action="sync-now-sheets">📤 Sinkron &amp; Uji Koneksi</button>` : ''}
         </div>
       </form>
     </section>
@@ -1086,6 +1251,40 @@ function renderTimUraiSimpleTab(state, metrics) {
         <div class="queue-item"><strong>Batas Tinggi:</strong> Larang kendaraan &gt;4 m masuk Jalur Lingkar Farly (rel KA).</div>
       </div>
     </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">🚨 Lapor Lonjakan Arus Luar Kota (Early Warning)</h2>
+          <div class="card-sub">Kirim peringatan dini ke Posko Terpadu jika terpantau konvoi besar / ekor antrean dari hulu.</div>
+        </div>
+      </div>
+      <form id="early-warning-form">
+        <div class="form-grid mb-8">
+          <div class="field">
+            <label>Sumber / Titik Pantau</label>
+            <select id="ew-source" class="select">
+              ${EARLY_WARNING_SOURCES.map((s) => `<option value="${s.id}" data-eta="${s.defaultEta}">${escapeHtml(s.label)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Estimasi Jumlah Unit</label>
+            <input type="number" id="ew-units" class="input" min="1" max="2000" value="30" inputmode="numeric" required />
+          </div>
+          <div class="field">
+            <label>Perkiraan Tiba / ETA (Menit)</label>
+            <input type="number" id="ew-eta" class="input" min="30" max="360" value="120" inputmode="numeric" required />
+          </div>
+          <div class="field">
+            <label>Jenis Arus / Catatan Singkat</label>
+            <input type="text" id="ew-note" class="input" maxlength="250" placeholder="Mis. Konvoi truk besar + bus wisata padat..." />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-amber btn-block">🚨 Kirim Info Lonjakan Arus ke Posko</button>
+      </form>
+    </section>
+
+    ${renderEarlyWarningsCard(state, true)}
     ${renderAllPosSimpleTab(state, metrics)}
   `;
 }
@@ -1333,6 +1532,38 @@ document.addEventListener('click', async (ev) => {
   try {
     if (action === 'close-modal') { closeModal(); return; }
     if (action === 'toggle-theme') { applyTheme(ui.theme === 'dark' ? 'light' : 'dark'); render(); return; }
+    if (action === 'toggle-wakelock') { await toggleWakeLock(); return; }
+    if (action === 'lock-admin') {
+      ui.adminUnlocked = false;
+      render();
+      showToast('🔒 Pengaturan Admin dikunci kembali.', 'info');
+      return;
+    }
+    if (action === 'resolve-warning') {
+      await store.updateEarlyWarningStatus(btn.dataset.id, 'SELESAI');
+      showToast('✓ Info lonjakan arus ditandai selesai / tiba.', 'success');
+      return;
+    }
+    if (action === 'open-reset-modal') {
+      openModal('⚠️ Konfirmasi Reset Bersih Hari-H', `
+        <div class="banner banner-danger mb-8">
+          <div class="banner-text">
+            Tindakan ini akan <strong>menghapus seluruh data antrean, gelombang panggil, dan catatan uji coba</strong> di seluruh HP 5 Posko (${store.getStatus().mode === 'FIREBASE' ? 'Firebase Online' : 'Lokal'}) serta mereset nomor kartu kembali ke <strong>0001</strong>. Pengaturan kapasitas &amp; kapal tetap dipertahankan.
+          </div>
+        </div>
+        <form id="confirm-reset-form">
+          <div class="field mb-8">
+            <label>Ketik kata <strong>RESET</strong> untuk mengonfirmasi</label>
+            <input type="text" id="reset-confirm-input" class="input" placeholder="Ketik RESET" autocomplete="off" required />
+          </div>
+          <div class="flex-gap">
+            <button type="button" class="btn btn-outline" style="flex:1" data-action="close-modal">Batal</button>
+            <button type="submit" class="btn btn-red" style="flex:1">🧹 Ya, Kosongkan Sekarang</button>
+          </div>
+        </form>
+      `);
+      return;
+    }
     if (action === 'toggle-voice-audio') {
       ui.voiceEnabled = !ui.voiceEnabled;
       localStorage.setItem(VOICE_STORAGE_KEY, String(ui.voiceEnabled));
@@ -1441,6 +1672,11 @@ document.addEventListener('click', async (ev) => {
       const current = Boolean(store.state.ops.weatherChecklist?.ringRoad);
       const nextChecklist = { ...(store.state.ops.weatherChecklist || {}), ringRoad: !current };
       await store.updateOpsState({ weatherChecklist: nextChecklist }, 'Posko Terpadu');
+      store.logCommandEvent(
+        'Penutupan Sementara ASDP',
+        !current ? 'DITUTUP' : 'DIBUKA',
+        !current ? 'Penutupan sementara Pintu Keluar ASDP & Simp. 3 Farly diaktifkan' : 'Arus depan ASDP dibuka normal kembali'
+      );
       showToast(!current ? '🚦 Penutupan sementara Keluar Kapal ASDP AKTIF!' : '✅ Arus depan ASDP dibuka normal kembali.', !current ? 'danger' : 'success');
       return;
     }
@@ -1450,9 +1686,22 @@ document.addEventListener('click', async (ev) => {
       const bz = BUFFER_ZONES[bzCode];
       if (!bz) return;
       const st = computeMetrics(store.state).bzStats[bzCode];
+      const zones = computeZoneBreakdown(store.state.entries, bzCode);
       openModal(`${bz.cardPrefix} — ${bz.name}`, `
         <p class="text-sm text-muted mb-8">${escapeHtml(bz.purpose)} • Jarak ${bz.distance} (${bz.travelMin} mnt)</p>
-        <div class="text-sm text-muted">Total aktif: <strong>${st.totalActive}/${st.cap} unit</strong> (${st.occupancyPct}%) • Paling lama antre: <strong>${formatDuration(st.maxWaitMin)}</strong></div>
+        <div class="text-sm mb-8">Total aktif: <strong>${st.totalActive}/${st.cap} unit</strong> (${st.occupancyPct}%) • Siap Jalan: <strong>${st.siagaUnits}</strong> • Paling lama antre: <strong>${formatDuration(st.maxWaitMin)}</strong></div>
+        <div class="zone-strip mb-8">
+          ${zones.map((z) => `
+            <div class="zone-tile">
+              <div class="zone-tile-head">${escapeHtml(z.label)}</div>
+              <div class="zone-tile-num">${z.units}</div>
+              <div class="zone-tile-sub">${escapeHtml(z.sub)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="banner banner-info" style="margin-bottom:0;font-size:12.5px">
+          <div class="banner-text"><strong>SOP Pelepasan:</strong> ${escapeHtml(bz.releaseOrderNote)}</div>
+        </div>
       `);
       return;
     }
@@ -1544,14 +1793,18 @@ document.addEventListener('click', async (ev) => {
     }
 
     if (action === 'set-port-status') {
-      await store.updateOpsState({ portStatus: btn.dataset.val }, 'Posko Terpadu');
-      showToast(`Status Pelabuhan: ${btn.dataset.val}`, btn.dataset.val === 'MERAH' ? 'danger' : 'success');
+      const val = btn.dataset.val;
+      await store.updateOpsState({ portStatus: val }, 'Posko Terpadu');
+      const desc = val === 'MERAH' ? 'Antre >3 km (Delaying System Penuh)' : val === 'KUNING' ? 'Antre 1–3 km (Siaga Internal)' : 'Normal';
+      store.logCommandEvent('Status Pelabuhan', val, `Status pelabuhan ditetapkan ${val} — ${desc}`);
+      showToast(`Status Pelabuhan: ${val}`, val === 'MERAH' ? 'danger' : 'success');
       return;
     }
 
     if (action === 'toggle-weather') {
       const next = !store.state.ops.weatherAlert;
       await store.updateOpsState({ weatherAlert: next }, 'Posko Terpadu');
+      store.logCommandEvent('Mode Cuaca Buruk', next ? 'AKTIF' : 'NORMAL', next ? 'Peringatan cuaca buruk / kapal tunda diaktifkan ke seluruh pos' : 'Mode cuaca buruk dimatikan (normal)');
       if (next) playAlertBeep('danger');
       showToast(next ? '⛈️ Status Cuaca Buruk diaktifkan!' : 'Status Cuaca Buruk dimatikan.', next ? 'danger' : 'info');
       return;
@@ -1563,6 +1816,7 @@ document.addEventListener('click', async (ev) => {
         lastDockConfirmBy: 'Posko Terpadu',
         lastDockNote: 'Konfirmasi kapal / dermaga siap muat OK'
       }, 'Posko Terpadu');
+      store.logCommandEvent('Konfirmasi Kapal / Dermaga', 'SIAP_MUAT', 'Konfirmasi kapal / dermaga siap muat diterima ASDP/KSOP (timer 0 mnt)');
       showToast('⚓ Kapal / dermaga siap muat dikonfirmasi! Timer kembali 0 menit.', 'success');
       return;
     }
@@ -1632,6 +1886,79 @@ document.addEventListener('submit', async (ev) => {
   ev.preventDefault();
 
   try {
+    if (form.id === 'custom-in-form') {
+      const role = getRole();
+      if (!role || !role.bz) return;
+      const inputEl = document.getElementById('custom-in-units');
+      const units = Math.max(1, Math.min(500, Math.round(Number(inputEl?.value || 0))));
+      if (!inputEl?.value || units < 1) {
+        showToast('Masukkan jumlah kendaraan masuk terlebih dahulu.', 'info');
+        return;
+      }
+      await quickAddVehicles(role, units);
+      inputEl.value = '';
+      return;
+    }
+
+    if (form.id === 'custom-out-form') {
+      const role = getRole();
+      if (!role || !role.bz) return;
+      const inputEl = document.getElementById('custom-out-units');
+      const units = Math.max(1, Math.min(500, Math.round(Number(inputEl?.value || 0))));
+      if (!inputEl?.value || units < 1) {
+        showToast('Masukkan jumlah kendaraan keluar terlebih dahulu.', 'info');
+        return;
+      }
+      const filter = role.bz === 'GWD' ? 'ANY' : ui.outFilter;
+      const res = await store.releaseUnitsFifo(role.bz, filter, units, role.name);
+      inputEl.value = '';
+      if (res.movedTotal === 0) {
+        showToast('Tidak ada antrean aktif untuk dikeluarkan.', 'info');
+        return;
+      }
+      const dest = res.nextBz === 'ASDP' ? 'Pelabuhan ASDP' : `Pos ${BUFFER_ZONES[res.nextBz].shortName}`;
+      playAlertBeep('info');
+      speakIndonesian(`${res.movedTotal} unit dilepas menuju ${dest}.`, ui.voiceEnabled, [60, 40, 60]);
+      showToast(`➖ ${res.movedTotal} unit dilepas → ${dest}`, 'success', true);
+      return;
+    }
+
+    if (form.id === 'early-warning-form') {
+      const srcEl = document.getElementById('ew-source');
+      const source = srcEl?.value || 'SITUBONDO';
+      const srcObj = EARLY_WARNING_SOURCES.find((s) => s.id === source);
+      const estVehicles = Number(document.getElementById('ew-units')?.value || 20);
+      const etaMinutes = Number(document.getElementById('ew-eta')?.value || srcObj?.defaultEta || 120);
+      const note = (document.getElementById('ew-note')?.value || '').trim();
+      await store.addEarlyWarning({
+        source,
+        sourceLabel: srcObj ? srcObj.label : source,
+        estVehicles,
+        vehicleType: 'Konvoi Arus Luar Kota',
+        etaMinutes,
+        note,
+        reportedBy: getRole()?.name || 'Tim Urai / Patroli'
+      });
+      const noteEl = document.getElementById('ew-note');
+      if (noteEl) noteEl.value = '';
+      playAlertBeep('danger');
+      showToast('🚨 Info lonjakan arus terkirim ke Posko Terpadu!', 'success');
+      return;
+    }
+
+    if (form.id === 'confirm-reset-form') {
+      const val = (document.getElementById('reset-confirm-input')?.value || '').trim().toUpperCase();
+      if (val !== 'RESET') {
+        showToast('Ketik kata RESET dengan benar untuk konfirmasi.', 'danger');
+        return;
+      }
+      closeModal();
+      showToast('🧹 Membersihkan data uji coba...', 'info');
+      const res = await store.resetAllOperationalData('Admin Posko');
+      showToast(`✅ Reset bersih selesai! (${res.entries} antrean dibersihkan — siap Hari-H)`, 'success');
+      return;
+    }
+
     if (form.id === 'phys-custom-form') {
       const role = getRole();
       if (!role || !role.bz) return;
@@ -1670,6 +1997,8 @@ document.addEventListener('submit', async (ev) => {
     }
 
     if (form.id === 'params-form') {
+      const nextVessels = Math.max(0, Math.min(100, Number(document.getElementById('p-vessels')?.value ?? 28)));
+      const nextDocks = Math.max(0, Math.min(20, Number(document.getElementById('p-docks')?.value ?? 7)));
       const nextParams = {
         ...store.state.ops.params,
         agingCapMin: Number(document.getElementById('p-aging').value || 180),
@@ -1682,8 +2011,13 @@ document.addEventListener('submit', async (ev) => {
           GWD: Number(document.getElementById('cap-GWD').value || 150)
         }
       };
-      await store.updateOpsState({ params: nextParams }, 'Admin Posko');
-      showToast('💾 Pengaturan kapasitas disimpan!', 'success');
+      await store.updateOpsState({
+        activeVessels: nextVessels,
+        activeDocks: nextDocks,
+        params: nextParams
+      }, 'Admin Posko');
+      store.logCommandEvent('Update Parameter Posko', 'PARAMS_OK', `Kapal: ${nextVessels}, Dermaga: ${nextDocks}, Kapasitas 5 Pos diperbarui`);
+      showToast('💾 Pengaturan kapasitas, kapal & dermaga disimpan!', 'success');
       return;
     }
 
@@ -1706,6 +2040,16 @@ document.addEventListener('submit', async (ev) => {
   } catch (err) {
     console.error(err);
     showToast(`Gagal: ${err.message || err}`, 'danger');
+  }
+});
+
+document.addEventListener('change', (ev) => {
+  if (ev.target && ev.target.id === 'ew-source') {
+    const opt = ev.target.selectedOptions?.[0];
+    const etaEl = document.getElementById('ew-eta');
+    if (opt?.dataset?.eta && etaEl) {
+      etaEl.value = opt.dataset.eta;
+    }
   }
 });
 
